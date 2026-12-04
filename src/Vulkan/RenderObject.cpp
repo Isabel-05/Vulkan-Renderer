@@ -16,9 +16,9 @@ glm::mat4 RenderObject::getModelMatrix() const
 	return modelMatrix;
 }
 
-void RenderObject::sync(VulkanContext& context, CommandPool& cmdPool, bool wantOverlay)
+void RenderObject::sync(VulkanContext& context, CommandPool& cmdPool)
 {
-	gpuCache.sync(context, cmdPool, wantOverlay);
+	gpuCache.sync(context, cmdPool);
 }
 
 void RenderObject::drawSurface(VulkanContext& context, CommandPool& cmdPool, VkCommandBuffer& commandBuffer, VkDescriptorSet& cameraDS)

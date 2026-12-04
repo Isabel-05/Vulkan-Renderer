@@ -94,7 +94,7 @@ void VulkanRenderer::drawFrame()
 	uint32_t imageIndex;
 	VkResult result = vkAcquireNextImageKHR(context.logicalDevice, swapChain.handle, UINT64_MAX, frameData.imageAvailableSemaphores[currentFrame], VK_NULL_HANDLE, &imageIndex);
 
-	guiRenderer->newFrame(currentFrame, scene, editorState);
+	guiRenderer->newFrame(currentFrame, scene);
 
 	if (scene.isDirty) {
 		updateObjects();
@@ -120,8 +120,8 @@ void VulkanRenderer::drawFrame()
 	recordCommandBuffer(frameData.commandBuffers[currentFrame], imageIndex);
 
 	//ID PASS (for outline and selection)
-	//pick.wasClicked = true;
-	bool wantOutline = editorState == EditorState::Object && scene.getSelectedObjId() != 0;
+	std::shared_ptr<DMesh> selectedObj = scene.getSelectedObj();
+	bool wantOutline = selectedObj && selectedObj->type == EditorType::Object;
 	if (pick.wasClicked || wantOutline)
 	{
 		recordIdPass(frameData.commandBuffers[currentFrame], currentFrame, frameData.cameraDescriptorSets[currentFrame]);
@@ -277,15 +277,17 @@ void VulkanRenderer::recordCommandBuffer(VkCommandBuffer commandBuffer, uint32_t
 	scissor.extent = viewportExtent;
 	vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
 
-	handleMove();
-	
+	if (grabState.isActive()) {
+		grabState.update(scene, camera, glm::vec2(pick.x, pick.y));
+	}
+
 	//DRAW OBJECTS	
 	for (auto& RO : renderObjects)
 	{
-		RO.sync(context, commandPool, editorState==EditorState::Edit);
+		RO.sync(context, commandPool);
 		RO.drawSurface(context, commandPool, commandBuffer, frameData.cameraDescriptorSets[currentFrame]);
 		
-		if (editorState == EditorState::Edit && RO.gpuCache.dataMesh->id == scene.getSelectedObjId()) //todo: and object is selected
+		if (RO.gpuCache.dataMesh->type == EditorType::Edit)
 		{
 			RO.drawEdges(context, commandPool, commandBuffer, frameData.cameraDescriptorSets[currentFrame]);
 			RO.drawPoints(context, commandPool, commandBuffer, frameData.cameraDescriptorSets[currentFrame]);
@@ -309,38 +311,6 @@ void VulkanRenderer::recordCommandBuffer(VkCommandBuffer commandBuffer, uint32_t
 
 
 	vkCmdEndRendering(commandBuffer);
-}
-
-void VulkanRenderer::handleMove()
-{
-	//TEMPORARY MOVE OPERATION
-	if (moveFlag && scene.getSelectedObj())
-	{
-		if (editorState == EditorState::Edit && !scene.getSelectedObj()->getSelectedVertIds().empty())
-		{
-			std::shared_ptr<DMesh> dmesh = scene.getSelectedObj();
-			uint32_t id = dmesh->getSelectedVertIds()[0];
-			float yrate = (yct - pick.y) * 0.005 * camera.factor;
-			float xrate = (xct - pick.x) * 0.005 * camera.factor;
-			dmesh->positions[id].x += ((xrate * cameraRight.x) + (yrate * cameraUp.x));
-			dmesh->positions[id].y += ((xrate * cameraRight.y) + (yrate * cameraUp.y));
-			dmesh->positions[id].z += ((xrate * cameraRight.z) + (yrate * cameraUp.z));
-			dmesh->markPositionsDirty();
-			yct = pick.y;
-			xct = pick.x;
-		}
-		if (editorState == EditorState::Object)
-		{
-			std::shared_ptr<DMesh> dmesh = scene.getSelectedObj();
-			float yrate = (yct - pick.y) * 0.005 * camera.factor;
-			float xrate = (xct - pick.x) * 0.005 * camera.factor;
-			dmesh->position.x += ((xrate * cameraRight.x) + (yrate * cameraUp.x));
-			dmesh->position.y += ((xrate * cameraRight.y) + (yrate * cameraUp.y));
-			dmesh->position.z += ((xrate * cameraRight.z) + (yrate * cameraUp.z));
-			yct = pick.y;
-			xct = pick.x;
-		}
-	}
 }
 
 void VulkanRenderer::recordIdPass(VkCommandBuffer& cmdBuffer, uint32_t currentFrame, VkDescriptorSet& cameraDS)
@@ -378,12 +348,13 @@ void VulkanRenderer::recordIdPass(VkCommandBuffer& cmdBuffer, uint32_t currentFr
 	VkRect2D scissor{ {0,0}, viewportExtent };
 	vkCmdSetScissor(cmdBuffer, 0, 1, &scissor);
 
-	if (editorState == EditorState::Object)
+	for (uint32_t i = 0; i < renderObjects.size(); i++)
 	{
-		vkCmdBindPipeline(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, idPass.idObjectPipeline);
-		for (uint32_t i = 0; i < renderObjects.size(); i++)
+		RenderObject& obj = renderObjects[i];
+		
+		if (obj.gpuCache.dataMesh->type == EditorType::Object)
 		{
-			RenderObject& obj = renderObjects[i];
+			vkCmdBindPipeline(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, idPass.idObjectPipeline);
 			VkBuffer vbufs[] = { obj.gpuCache.surfaceVertBuffer.buffer };
 			VkDeviceSize offsets[] = { 0 };
 			vkCmdBindVertexBuffers(cmdBuffer, 0, 1, vbufs, offsets);
@@ -395,34 +366,20 @@ void VulkanRenderer::recordIdPass(VkCommandBuffer& cmdBuffer, uint32_t currentFr
 
 			vkCmdDrawIndexed(cmdBuffer, obj.gpuCache.surfaceIdxBuffer.count, 1, 0, 0, 0);
 		}
-	}
-	else
-	{
-		//safe bc in edit mode we always have a selected object
-		//checked in drawloop (if scene.selectedObj() != 0)
-		RenderObject* obj = nullptr;
-		for (auto& RO : renderObjects)
+		else
 		{
-			if (RO.gpuCache.dataMesh->id == scene.getSelectedObjId())
-			{
-				obj = &RO;
-				break;
-			}
+			vkCmdBindPipeline(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, idPass.idEditPipeline);
+			VkBuffer vbufs[] = { obj.gpuCache.pointBuffer.buffer };
+			VkDeviceSize offsets[] = { 0 };
+			vkCmdBindVertexBuffers(cmdBuffer, 0, 1, vbufs, offsets);
+			vkCmdBindDescriptorSets(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, idPass.idEditPipelineLayout, 0, 1, &cameraDS, 0, nullptr);
+
+			IDPushConstants pc{ obj.getModelMatrix(), 0 };
+			vkCmdPushConstants(cmdBuffer, idPass.idEditPipelineLayout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(pc), &pc);
+
+			vkCmdDraw(cmdBuffer, obj.gpuCache.pointBuffer.count, 1, 0, 0);
 		}
-		if (!obj) return;
-
-		vkCmdBindPipeline(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, idPass.idEditPipeline);
-		VkBuffer vbufs[] = { obj->gpuCache.pointBuffer.buffer };
-		VkDeviceSize offsets[] = { 0 };
-		vkCmdBindVertexBuffers(cmdBuffer, 0, 1, vbufs, offsets);
-		vkCmdBindDescriptorSets(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, idPass.idEditPipelineLayout, 0, 1, &cameraDS, 0, nullptr);
-
-		IDPushConstants pc{ obj->getModelMatrix(), 0 };
-		vkCmdPushConstants(cmdBuffer, idPass.idEditPipelineLayout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(pc), &pc);
-
-		vkCmdDraw(cmdBuffer, obj->gpuCache.pointBuffer.count, 1, 0, 0);
 	}
-
 	vkCmdEndRendering(cmdBuffer);
 
 	//load part of the id texture into buffer to be picked from by pickId()
@@ -491,14 +448,17 @@ void VulkanRenderer::recordOutlinePass(VkCommandBuffer& cmdBuffer, uint32_t curr
 
 void VulkanRenderer::updateSelection(uint32_t id)
 {
+	std::shared_ptr<DMesh> selectedObj = scene.getSelectedObj();
+	EditorType type = selectedObj ? selectedObj->type : EditorType::Object;
+
 	if (id != 0)
 	{
-		switch (editorState)
+		switch (type)
 		{
-		case EditorState::Object:
+		case EditorType::Object:
 			scene.setSelectedObjId(id);
 			break;
-		case EditorState::Edit:
+		case EditorType::Edit:
 			std::shared_ptr<DMesh> selectedObj = scene.getSelectedObj();
 			selectedObj->clearSelection();
 			selectedObj->vertSelected[id-1] = 1;
@@ -507,12 +467,12 @@ void VulkanRenderer::updateSelection(uint32_t id)
 	}
 	else
 	{
-		switch (editorState)
+		switch (type)
 		{
-		case EditorState::Object:
+		case EditorType::Object:
 			scene.setSelectedObjId(0);
 			break;
-		case EditorState::Edit:
+		case EditorType::Edit:
 			std::shared_ptr<DMesh> selectedObj = scene.getSelectedObj();
 			selectedObj->clearSelection();
 			selectedObj->markSelectionDirty();
@@ -701,15 +661,18 @@ void VulkanRenderer::onKey(int key, int scancode, int action, int mods)
 	//pressed G
 	if (scancode == g && action == 1)
 	{
-		moveFlag = true;
-		yct = pick.y;
-		xct = pick.x;
-		cameraUp = camera.getUp();
-		cameraRight = camera.getRight();
+		grabState.begin(scene, camera, glm::vec2(pick.x, pick.y));
 	}
 	//pressed tab
-	if (scancode == tab && action == 1)
-		switchEditorState();
+	if (scancode == tab && action == 1) {
+		std::shared_ptr<DMesh> obj = scene.getSelectedObj();
+		if (obj && obj->type == EditorType::Object) {
+			obj->type = EditorType::Edit;
+		}
+		else if(obj && obj->type == EditorType::Edit){
+			obj->type = EditorType::Object;
+		}
+	}
 
 
 	guiRenderer->handleKey(key, scancode, action, mods);
@@ -730,7 +693,7 @@ void VulkanRenderer::onMouseMove(double xpos, double ypos, float xoffset, float 
 
 void VulkanRenderer::onMousePressed(int button, int action, int mods)
 {
-	moveFlag = false;
+	grabState.cancel();
 
 	//NOT ON VIEWPORT-> PASS INPUT TO GUI
 	if (!guiRenderer->isViewportHovered())
@@ -786,13 +749,5 @@ void VulkanRenderer::onMouseWheel(double xoffset, double yoffset)
 	}
 
 	camera.processMouseScroll(static_cast<float>(yoffset));
-}
-
-void VulkanRenderer::switchEditorState()
-{
-	if (editorState == EditorState::Object && scene.getSelectedObj() != 0)
-		editorState = EditorState::Edit;
-	else if (editorState == EditorState::Edit)
-		editorState = EditorState::Object;
 }
 

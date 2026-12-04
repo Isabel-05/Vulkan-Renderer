@@ -11,6 +11,8 @@
 #include "DMesh.h"
 #include "IdRenderpass.h"
 
+#include "MoveCommand.h"
+
 
 struct PickState { bool wasClicked; uint32_t x; uint32_t y; };
 
@@ -35,12 +37,7 @@ public:
 	void onMousePressed(int button, int action, int mods);
 	void onMouseWheel(double xoffset, double yoffset);
 
-	void switchEditorState();
-
-
 private:
-	EditorState editorState = EditorState::Object;
-
 	std::unique_ptr<ImGuiRenderer> guiRenderer;
 	VkExtent2D viewportExtent = { 100, 100 };
 
@@ -82,13 +79,7 @@ private:
 	glm::mat4 invViewProj;
 
 	float inputScale = 1.0f;
-
-	//Temp Bullshit
-	void handleMove();
-	float yct = 0;
-	float xct = 0;
-	bool moveFlag = false;
-	glm::vec3 cameraUp;
-	glm::vec3 cameraRight;
+	
+	GrabState grabState;
 };
 

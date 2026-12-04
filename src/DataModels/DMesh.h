@@ -8,6 +8,11 @@
 #include <string>
 #include <vector>
 
+enum struct EditorType {
+	Object,
+	Edit
+};
+
 
 struct MeshVersion
 {
@@ -36,6 +41,7 @@ public:
 	//Attribs
 	uint32_t id;
 	MeshVersion version; //all flags init as 1 / gpu mesh inits as 0
+	EditorType type = EditorType::Object;
 
 	glm::vec3 position;
 	glm::vec3 rotation;

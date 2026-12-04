@@ -79,7 +79,7 @@ void GpuMeshCache::cleanup(VulkanContext& context)
 	edgeIdxBuffer.cleanup(context);
 }
 
-void GpuMeshCache::sync(VulkanContext& context, CommandPool& cmdPool, bool wantOverlay)
+void GpuMeshCache::sync(VulkanContext& context, CommandPool& cmdPool)
 {
 	bool topoChanged = synced.topology != dataMesh->version.topology;
 	bool posChanged = synced.positions != dataMesh->version.positions;
@@ -98,7 +98,7 @@ void GpuMeshCache::sync(VulkanContext& context, CommandPool& cmdPool, bool wantO
 
 	//first upload should include overlays
 	//so its not stale when you switch to edit mode for the first time
-	if (wantOverlay || synced == MeshVersion{ 0,0,0,0,0 })
+	if (dataMesh->type == EditorType::Edit || synced == MeshVersion{ 0,0,0,0,0 })
 	{
 		//no dedup needed here. safe and cheap to reupload on every drag
 		if (posChanged || topoChanged || selectionChanged)

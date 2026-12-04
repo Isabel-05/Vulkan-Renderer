@@ -20,7 +20,7 @@ struct RenderObject
 	void cleanup(VulkanContext& context);
 
 	glm::mat4 getModelMatrix() const;
-	void sync(VulkanContext& context, CommandPool& cmdPool, bool wantOverlay);
+	void sync(VulkanContext& context, CommandPool& cmdPool);
 	void drawSurface(VulkanContext& context, CommandPool& cmdPool, VkCommandBuffer& commandBuffer, VkDescriptorSet& cameraDS);
 	void drawEdges(VulkanContext& context, CommandPool& cmdPool, VkCommandBuffer& commandBuffer, VkDescriptorSet& cameraDS);
 	void drawPoints(VulkanContext& context, CommandPool& cmdPool, VkCommandBuffer& commandBuffer, VkDescriptorSet& cameraDS);

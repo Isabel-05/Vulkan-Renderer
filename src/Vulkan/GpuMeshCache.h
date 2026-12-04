@@ -106,7 +106,7 @@ struct GpuMeshCache
 	GpuBuffer pointBuffer;
 	GpuBuffer edgeIdxBuffer;
 
-	void sync(VulkanContext& context, CommandPool& cmdPool, bool wantOverlay);
+	void sync(VulkanContext& context, CommandPool& cmdPool);
 
 	void init(VulkanContext& context, CommandPool& cmdPool, std::shared_ptr<DMesh> dmesh);
 	void cleanup(VulkanContext& context);

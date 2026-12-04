@@ -562,7 +562,7 @@ static bool ToggleSwitch(const char* id, bool* v)
 	return changed;
 }
 
-void ImGuiRenderer::newFrame(uint32_t currentFrame, Scene& scene, EditorState& editorState)
+void ImGuiRenderer::newFrame(uint32_t currentFrame, Scene& scene)
 {
 	ImGui::NewFrame();
 
@@ -612,7 +612,7 @@ void ImGuiRenderer::newFrame(uint32_t currentFrame, Scene& scene, EditorState& e
 	//////////////////////
 	//VIEWPORT (3D SCENE)
 
-	createViewport(currentFrame, scene, editorState);
+	createViewport(currentFrame, scene);
 
 	createObjectList(scene);
 
@@ -631,55 +631,55 @@ void ImGuiRenderer::newFrame(uint32_t currentFrame, Scene& scene, EditorState& e
 	}
 }
 
-void ImGuiRenderer::createViewport(uint32_t currentFrame, Scene& scene, EditorState& editorState)
+void ImGuiRenderer::createViewport(uint32_t currentFrame, Scene& scene)
 {
 	ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(8.0f, 4.0f));
 
 	ImGui::Begin("Viewport", nullptr, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_MenuBar);
 
-	if (ImGui::BeginMenuBar())
-	{
+	//if (ImGui::BeginMenuBar())
+	//{
 
-		ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 4.0f);
-		ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.16f, 0.16f, 0.16f, 1.0f));
-		ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.26f, 0.26f, 0.26f, 1.0f));
-		ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.32f, 0.32f, 0.32f, 1.0f));
+	//	ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 4.0f);
+	//	ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.16f, 0.16f, 0.16f, 1.0f));
+	//	ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.26f, 0.26f, 0.26f, 1.0f));
+	//	ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.32f, 0.32f, 0.32f, 1.0f));
 
-		const char* modeLabel = (editorState == EditorState::Object) ? "Object Mode v" : "Edit Mode v";
+	//	const char* modeLabel = (editorState == EditorState::Object) ? "Object Mode v" : "Edit Mode v";
 
-		bool clicked = ImGui::Button(modeLabel);
-		ImVec2 btnMin = ImGui::GetItemRectMin();
-		ImVec2 btnMax = ImGui::GetItemRectMax();
+	//	bool clicked = ImGui::Button(modeLabel);
+	//	ImVec2 btnMin = ImGui::GetItemRectMin();
+	//	ImVec2 btnMax = ImGui::GetItemRectMax();
 
-		if (clicked)
-			ImGui::OpenPopup("ModePopup");
+	//	if (clicked)
+	//		ImGui::OpenPopup("ModePopup");
 
-		ImGui::SetNextWindowPos(ImVec2(btnMin.x, btnMax.y));
-		ImGui::SetNextWindowSize(ImVec2(btnMax.x - btnMin.x, 0));
+	//	ImGui::SetNextWindowPos(ImVec2(btnMin.x, btnMax.y));
+	//	ImGui::SetNextWindowSize(ImVec2(btnMax.x - btnMin.x, 0));
 
-		
+	//	
 
-		if (ImGui::BeginPopup("ModePopup"))
-		{
-			if (ImGui::Selectable("Object Mode", editorState == EditorState::Object))
-			{
-				editorState = EditorState::Object;
-			}
-			if (ImGui::Selectable("Edit Mode", editorState == EditorState::Edit))
-			{
-				if (scene.getSelectedObjId() != 0)
-				{
-					editorState = EditorState::Edit;
-				}
-			}
-			ImGui::EndPopup();
-		}
+	//	if (ImGui::BeginPopup("ModePopup"))
+	//	{
+	//		if (ImGui::Selectable("Object Mode", editorState == EditorState::Object))
+	//		{
+	//			editorState = EditorState::Object;
+	//		}
+	//		if (ImGui::Selectable("Edit Mode", editorState == EditorState::Edit))
+	//		{
+	//			if (scene.getSelectedObjId() != 0)
+	//			{
+	//				editorState = EditorState::Edit;
+	//			}
+	//		}
+	//		ImGui::EndPopup();
+	//	}
 
-		ImGui::PopStyleColor(3);
-		ImGui::PopStyleVar(); // FrameRounding only now
+	//	ImGui::PopStyleColor(3);
+	//	ImGui::PopStyleVar(); // FrameRounding only now
 
-		ImGui::EndMenuBar();
-	}
+	//	ImGui::EndMenuBar();
+	//}
 
 	
 	//set variables and center image within the available region
