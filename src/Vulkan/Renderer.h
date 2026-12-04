@@ -42,7 +42,7 @@ private:
 	EditorState editorState = EditorState::Object;
 
 	std::unique_ptr<ImGuiRenderer> guiRenderer;
-	VkExtent2D viewportExtent = { 1, 1 };
+	VkExtent2D viewportExtent = { 100, 100 };
 
 	Camera camera;
 	Swapchain swapChain;

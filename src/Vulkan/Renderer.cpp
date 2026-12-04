@@ -9,6 +9,8 @@
 int VulkanRenderer::init(GLFWwindow* newWindow)
 {
 	try {
+		pick.x = 100;
+		pick.y = 100;
 
 		camera = Camera();
 		context.init(newWindow);
@@ -430,8 +432,13 @@ void VulkanRenderer::recordIdPass(VkCommandBuffer& cmdBuffer, uint32_t currentFr
 			VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, 1);
 
 		//make sure box isnt outside of extent bounds
-		int32_t x = std::clamp((int32_t)(pick.x - idPass.pickRadius), 0, (int32_t)(viewportExtent.width - idPass.boxSize));
-		int32_t y = std::clamp((int32_t)(pick.y - idPass.pickRadius), 0, (int32_t)(viewportExtent.height - idPass.boxSize));
+		int32_t valX = static_cast<int32_t>(pick.x) - static_cast<int32_t>(idPass.pickRadius);
+		int32_t valY = static_cast<int32_t>(pick.y) - static_cast<int32_t>(idPass.pickRadius);
+		int32_t maxX = static_cast<int32_t>(viewportExtent.width) - static_cast<int32_t>(idPass.boxSize);
+		int32_t maxY = static_cast<int32_t>(viewportExtent.height) - static_cast<int32_t>(idPass.boxSize);
+
+		int32_t x = glm::clamp(valX, 0, maxX);
+		int32_t y = glm::clamp(valY, 0, maxY);
 
 
 		VkBufferImageCopy region{};
@@ -515,8 +522,8 @@ void VulkanRenderer::updateSelection(uint32_t id)
 
 uint32_t VulkanRenderer::pickId(uint32_t currentFrame, uint32_t pixelX, uint32_t pixelY)
 {
-	int32_t x = std::clamp((int32_t)(pixelX - idPass.pickRadius), 0, (int32_t)(viewportExtent.width - idPass.boxSize));
-	int32_t y = std::clamp((int32_t)(pixelY - idPass.pickRadius), 0, (int32_t)(viewportExtent.height - idPass.boxSize));
+	int32_t x = glm::clamp((int32_t)(pixelX - idPass.pickRadius), 0, (int32_t)(viewportExtent.width - idPass.boxSize));
+	int32_t y = glm::clamp((int32_t)(pixelY - idPass.pickRadius), 0, (int32_t)(viewportExtent.height - idPass.boxSize));
 
 	void* mapped;
 	vkMapMemory(context.logicalDevice, idPass.readbackBufferMemory, 0, idPass.boxSize * idPass.boxSize * sizeof(uint32_t), 0, &mapped);
@@ -597,8 +604,8 @@ void VulkanRenderer::toShaderRead(VkCommandBuffer& cmdBuffer, VkImage& image)
 bool VulkanRenderer::checkViewportResize()
 {
 	ImVec2 newAvail = guiRenderer->avail;
-	uint32_t newH = std::max(1, (int)newAvail.y);
-	uint32_t newW = std::max(1, (int)newAvail.x);
+	uint32_t newH = std::max((int)idPass.boxSize + 1, (int)newAvail.y);
+	uint32_t newW = std::max((int)idPass.boxSize + 1, (int)newAvail.x);
 
 	if (newW != viewportExtent.width || newH != viewportExtent.height)
 	{
