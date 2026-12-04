@@ -44,12 +44,14 @@ public:
 	bool isActive() const { return active; }
 
 private:
+	void clear(); 
+
 	bool active = false;
 	glm::vec2 lastCursorPos{};
 	glm::vec3 cameraUp{};
 	glm::vec3 cameraRight{};
 
 	glm::vec3 startObjectPosition{};
-	std::vector<uint32_t> startVertexIds;
+	std::vector<uint32_t> affectedVertexIds;
 	std::vector<glm::vec3> startVertexPositions;
 };

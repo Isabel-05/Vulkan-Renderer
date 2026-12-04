@@ -23,13 +23,13 @@ So i ended up going with a 3D DCC similar to Blender so i could spend more time 
 - Importing .obj (wavefront) files
 - Object and Vertex selection (and outline shader in Object Mode)
 - Moving Objects and Vertices parallel to the view/camera
+- Undo and Redo
 - Smooth and flat shading switch
 
 ## Future of the Project
 
 ### I want to continue to work on this as a portfolio project in the near Future and all the way through University to add things such as:
 - more mesh editing functions
-- undo/redo (with command-pattern)
 - Modifiers
 - A Node-based Material System
 - Texturing and UV-editing

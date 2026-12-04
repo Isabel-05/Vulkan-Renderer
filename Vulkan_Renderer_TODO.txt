@@ -1,6 +1,6 @@
 NEXT:
 
-- Command System // Editing Actions
+- More Editing Actions
 
 - Making a floating Camera
 
@@ -20,11 +20,13 @@ FUTURE:
 
 - Material Node editor / Lighting Models/PBR
 
+- UV Editor
+
+- Skeletal Animation // Animation Editor
+
 - Particle system // PS editor
 
 - Path tracer // non-real-time renderer
-
-- Skeletal Animation // GLTF support
 
 - Simulations
 
