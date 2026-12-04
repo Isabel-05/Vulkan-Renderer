@@ -89,6 +89,7 @@ void VulkanRenderer::cleanup()
 
 void VulkanRenderer::drawFrame()
 {
+	commandHistory;
 	vkWaitForFences(context.logicalDevice, 1, &frameData.inFlightFences[currentFrame], VK_TRUE, UINT64_MAX);
 
 	uint32_t imageIndex;
@@ -673,7 +674,12 @@ void VulkanRenderer::onKey(int key, int scancode, int action, int mods)
 			obj->type = EditorType::Object;
 		}
 	}
-
+	if (scancode == 21 && action == 1){ // z pressed
+		commandHistory.undo();
+	}
+	if (scancode == 44 && action == 1){ // y pressed
+		commandHistory.redo();
+	}
 
 	guiRenderer->handleKey(key, scancode, action, mods);
 }
@@ -693,7 +699,9 @@ void VulkanRenderer::onMouseMove(double xpos, double ypos, float xoffset, float 
 
 void VulkanRenderer::onMousePressed(int button, int action, int mods)
 {
-	grabState.cancel();
+	if (grabState.isActive()) {
+		commandHistory.addCommand(grabState.confirm(scene));
+	}
 
 	//NOT ON VIEWPORT-> PASS INPUT TO GUI
 	if (!guiRenderer->isViewportHovered())

@@ -9,12 +9,12 @@ class Camera;
 class MoveObjectCommand : public ICommand
 {
 public:
-	MoveObjectCommand(DMesh* inDmesh, glm::vec3 target_position);
+	MoveObjectCommand(std::shared_ptr<DMesh> inDmesh, glm::vec3 og_position, glm::vec3 target_position);
 	virtual void excecute();
 	virtual void unexcecute();
 
 private:
-	DMesh* dmesh;
+	std::shared_ptr<DMesh> dmesh;
 	glm::vec3 targetPosition;
 	glm::vec3 ogPosition;
 };
@@ -22,12 +22,12 @@ private:
 class MoveVerticesCommand : public ICommand
 {
 public:
-	MoveVerticesCommand(DMesh* inDmesh, std::vector<uint32_t> _indices, std::vector<glm::vec3> target_positions);
+	MoveVerticesCommand(std::shared_ptr<DMesh> inDmesh, std::vector<uint32_t> _indices, std::vector<glm::vec3> og_positions, std::vector<glm::vec3> target_positions);
 	virtual void excecute();
 	virtual void unexcecute();
 
 private:
-	DMesh* dmesh;
+	std::shared_ptr<DMesh> dmesh;
 	std::vector<uint32_t> indices;
 	std::vector<glm::vec3> targetPositions;
 	std::vector<glm::vec3> ogPositions;
@@ -38,8 +38,8 @@ class GrabState
 public:
 	void begin(Scene& scene, Camera& camera, glm::vec2 cursorPos);
 	void update(Scene& scene, Camera& camera, glm::vec2 cursorPos);
-	std::unique_ptr<ICommand> confirm();
-	void cancel();
+	std::unique_ptr<ICommand> confirm(Scene& scene);
+	void cancel(Scene& scene);
 
 	bool isActive() const { return active; }
 

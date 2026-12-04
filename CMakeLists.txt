@@ -30,7 +30,7 @@ FetchContent_MakeAvailable(glm)
 FetchContent_Declare(
     imgui
     GIT_REPOSITORY https://github.com/ocornut/imgui.git
-    GIT_TAG        docking
+    GIT_TAG        5635ee045a44345c42ab906d341018a3123568a6   
 )
 FetchContent_MakeAvailable(imgui)
 
@@ -50,8 +50,8 @@ target_include_directories(imgui PUBLIC
 target_link_libraries(imgui PUBLIC glfw Vulkan::Vulkan)
 
 
-file(GLOB_RECURSE  SOURCES ${CMAKE_SOURCE_DIR}/src/*.cpp)
-file(GLOB_RECURSE  HEADERS ${CMAKE_SOURCE_DIR}/src/*.h)
+file(GLOB_RECURSE  SOURCES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/*.cpp)
+file(GLOB_RECURSE  HEADERS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/*.h)
 
 add_executable(VulkanRenderer ${SOURCES} ${HEADERS})
 

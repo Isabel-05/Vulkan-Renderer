@@ -2,31 +2,29 @@
 #include "Camera.h"
 #include "Scene.h"
 
-MoveObjectCommand::MoveObjectCommand(DMesh* inDmesh, glm::vec3 target_position)
-	: dmesh(inDmesh), targetPosition(target_position)
+MoveObjectCommand::MoveObjectCommand(std::shared_ptr<DMesh> inDmesh, glm::vec3 og_position, glm::vec3 target_position)
+	: dmesh(inDmesh), targetPosition(target_position), ogPosition(og_position)
 {
-	ogPosition = dmesh->position;
 }
 
 void MoveObjectCommand::excecute()
 {
 	dmesh->position = targetPosition;
+	dmesh->markPositionsDirty();
 }
 
 void MoveObjectCommand::unexcecute()
 {
 	dmesh->position = ogPosition;
+	dmesh->markPositionsDirty();
 }
 
 
 
-MoveVerticesCommand::MoveVerticesCommand(DMesh* inDmesh, std::vector<uint32_t> _indices, std::vector<glm::vec3> target_positions)
-	: dmesh(inDmesh), indices(_indices), targetPositions(target_positions)
+MoveVerticesCommand::MoveVerticesCommand(std::shared_ptr<DMesh> inDmesh, std::vector<uint32_t> _indices,
+	std::vector<glm::vec3> og_positions, std::vector<glm::vec3> target_positions)
+	: dmesh(inDmesh), indices(_indices), targetPositions(target_positions), ogPositions(og_positions)
 {
-	for (size_t i = 0; i < _indices.size(); i++)
-	{
-		ogPositions.push_back(dmesh->positions.at(_indices.at(i)));
-	}
 }
 
 void MoveVerticesCommand::excecute()
@@ -35,6 +33,7 @@ void MoveVerticesCommand::excecute()
 	{
 		dmesh->positions.at(indices.at(i)) = targetPositions.at(i);
 	}
+	dmesh->markPositionsDirty();
 }
 
 void MoveVerticesCommand::unexcecute()
@@ -43,6 +42,7 @@ void MoveVerticesCommand::unexcecute()
 	{
 		dmesh->positions.at(indices.at(i)) = ogPositions.at(i);
 	}
+	dmesh->markPositionsDirty();
 }
 
 void GrabState::begin(Scene& scene, Camera& camera, glm::vec2 cursorPos)
@@ -62,6 +62,8 @@ void GrabState::begin(Scene& scene, Camera& camera, glm::vec2 cursorPos)
 
 void GrabState::update(Scene& scene, Camera& camera, glm::vec2 cursorPos)
 {
+	//TODO: add scalíng based on camera distance
+
 	std::shared_ptr<DMesh> dmesh = scene.getSelectedObj();
 	
 	if (dmesh && dmesh->type == EditorType::Edit)
@@ -90,13 +92,27 @@ void GrabState::update(Scene& scene, Camera& camera, glm::vec2 cursorPos)
 	}
 }
 
-std::unique_ptr<ICommand> GrabState::confirm()
+std::unique_ptr<ICommand> GrabState::confirm(Scene& scene)
 {
 	active = false;
-	return std::unique_ptr<ICommand>();
+	
+	std::shared_ptr<DMesh> dmesh = scene.getSelectedObj();
+
+	if (dmesh->type == EditorType::Object) {
+		MoveObjectCommand cmd{ dmesh, startObjectPosition, dmesh->position };
+		return std::make_unique<MoveObjectCommand>(cmd);
+	}
+	else {
+		std::vector<glm::vec3> finalPositions{};
+		for (size_t i = 0; i < startVertexIds.size(); i++) {
+			finalPositions.push_back(dmesh->positions.at(startVertexIds.at(i)));
+		}
+		MoveVerticesCommand cmd{ dmesh, startVertexIds, startVertexPositions, finalPositions };
+		return std::make_unique<MoveVerticesCommand>(cmd);
+	}
 }
 
-void GrabState::cancel()
+void GrabState::cancel(Scene& scene)
 {
 	active = false;
 }

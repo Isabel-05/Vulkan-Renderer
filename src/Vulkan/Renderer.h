@@ -11,6 +11,7 @@
 #include "DMesh.h"
 #include "IdRenderpass.h"
 
+#include "CommandHistory.h"
 #include "MoveCommand.h"
 
 
@@ -52,6 +53,9 @@ private:
 	Scene scene;
 	std::vector<RenderObject> renderObjects;
 
+	CommandHistory commandHistory;
+	GrabState grabState;
+
 	//Recording/Rendering functions
 	void recordCommandBuffer(VkCommandBuffer commandBuffer, uint32_t imageIndex);
 	void recordIdPass(VkCommandBuffer& cmdBuffer, uint32_t currentFrame, VkDescriptorSet& cameraDS);
@@ -79,7 +83,5 @@ private:
 	glm::mat4 invViewProj;
 
 	float inputScale = 1.0f;
-	
-	GrabState grabState;
 };
 
