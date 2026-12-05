@@ -1,6 +1,8 @@
 #pragma once
 #include "VulkanContext.h"
 #include "CommandPool.h"
+#include "Swapchain.h"
+#include "RenderObject.h"
 #include <glm/glm.hpp>
 
 struct IdPushConstants
@@ -9,13 +11,18 @@ struct IdPushConstants
 	uint32_t id;
 };
 
-class IdRenderpass 
+struct IdRenderpass 
 {
-public:
-	void createResources(VulkanContext& context, VkDescriptorSetLayout cameraDs, VkDescriptorSetLayout outlineDS, VkDescriptorPool descriptorPool, VkExtent2D inExtent, uint32_t maxFramesInFlight);
-	void updateDescriptorSets(VulkanContext& context);
+	void createResources(VulkanContext& context, VkDescriptorSetLayout& cameraDsLayout, VkDescriptorSetLayout outlineDS,
+		VkDescriptorPool descriptorPool, VkExtent2D inExtent, uint32_t maxFramesInFlight);
 	void resize(VulkanContext& context, VkExtent2D inExtent);
 	void cleanup(VulkanContext& context);
+
+	void record(VulkanContext& context, VkCommandBuffer& cmdBuffer, VkDescriptorSet& cameraDs, Swapchain& swapChain,
+		VkExtent2D viewportExtent, uint32_t currentFrame, std::vector<RenderObject>& objList);
+	void copyToReadbackBuffer(VulkanContext& context, VkCommandBuffer& cmdBuffer, uint32_t currentFrame, VkExtent2D viewportExtent, glm::ivec2 pickPos);
+	void updateDescriptorSets(VulkanContext& context);
+
 	
 	VkPipeline idEditPipeline;
 	VkPipelineLayout idEditPipelineLayout;

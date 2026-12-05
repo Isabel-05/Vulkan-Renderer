@@ -32,26 +32,4 @@ public:
 
 	void createDescriptorSetLayouts(VulkanContext& context);
 	void createDescriptorPool(VulkanContext& context);
-
-	//Shaders / Pipelines
-
-	VkPipeline BaseShaderPl;
-	VkPipelineLayout BaseShaderLayout;
-
-	VkPipeline LineShaderPl;
-	VkPipelineLayout LineShaderLayout;
-
-	VkPipeline PointShaderPl;
-	VkPipelineLayout PointShaderLayout;
-
-	VkPipeline OutlineShaderPl;
-	VkPipelineLayout OutlineShaderLayout;
-
-	VkPipeline GridShaderPl;
-	VkPipelineLayout GridShaderLayout;
-
-	void createPipelines(VulkanContext& context, const VkFormat& swapchainFormat);
-
-	void createOutlinePipeline(VulkanContext& context, const VkFormat& swapchainFormat);
-	void createGridPipeline(VulkanContext& context, const VkFormat& swapchainFormat, VkSampleCountFlagBits samples);
 };

@@ -5,7 +5,7 @@
 
 #include <array>
 
-void IdRenderpass::createResources(VulkanContext& context, VkDescriptorSetLayout cameraDs, VkDescriptorSetLayout outlineDS, VkDescriptorPool pool, VkExtent2D inExtent, uint32_t maxFramesInFlight)
+void IdRenderpass::createResources(VulkanContext& context, VkDescriptorSetLayout& cameraDsLayout, VkDescriptorSetLayout outlineDS, VkDescriptorPool pool, VkExtent2D inExtent, uint32_t maxFramesInFlight)
 {
     extent = inExtent;
 
@@ -13,7 +13,7 @@ void IdRenderpass::createResources(VulkanContext& context, VkDescriptorSetLayout
         context,
         std::string(SHADER_DIR) + "IdObjectVert.spv",
         std::string(SHADER_DIR) + "IdObjectFrag.spv",
-        cameraDs,
+        cameraDsLayout,
         VK_FALSE,
         VK_FALSE,
         VK_FALSE,
@@ -32,7 +32,7 @@ void IdRenderpass::createResources(VulkanContext& context, VkDescriptorSetLayout
         context,
         std::string(SHADER_DIR) + "IdEditVert.spv",
         std::string(SHADER_DIR) + "IdEditFrag.spv",
-        cameraDs,
+        cameraDsLayout,
         VK_FALSE,
         VK_FALSE,
         VK_TRUE,
@@ -114,6 +114,99 @@ void IdRenderpass::createResources(VulkanContext& context, VkDescriptorSetLayout
     }
 
 	updateDescriptorSets(context);
+}
+
+void IdRenderpass::record(VulkanContext& context, VkCommandBuffer& cmdBuffer, VkDescriptorSet& cameraDs, Swapchain& swapChain,
+    VkExtent2D viewportExtent, uint32_t currentFrame, std::vector<RenderObject>& objList)
+{
+    ImageUtils::transitionImageLayout(context, cmdBuffer, idTextures[currentFrame], VK_FORMAT_R32_UINT,
+        VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, 1);
+
+    VkRenderingAttachmentInfo colorAttachment{};
+    colorAttachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+    colorAttachment.imageView = idTextureViews[currentFrame];
+    colorAttachment.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+    colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+    colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+    colorAttachment.clearValue.color.uint32[0] = 0;
+
+    VkRenderingAttachmentInfo depthAttachment{};
+    depthAttachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+    depthAttachment.imageView = swapChain.depthResolveView;
+    depthAttachment.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+    depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;   // reuse depth from the last real frame
+    depthAttachment.storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
+
+    VkRenderingInfo renderInfo{};
+    renderInfo.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
+    renderInfo.renderArea = { {0, 0}, viewportExtent };
+    renderInfo.layerCount = 1;
+    renderInfo.colorAttachmentCount = 1;
+    renderInfo.pColorAttachments = &colorAttachment;
+    renderInfo.pDepthAttachment = &depthAttachment;
+
+    vkCmdBeginRendering(cmdBuffer, &renderInfo);
+
+    VkViewport viewport{ 0, 0, (float)viewportExtent.width, (float)viewportExtent.height, 0.0f, 1.0f };
+    vkCmdSetViewport(cmdBuffer, 0, 1, &viewport);
+    VkRect2D scissor{ {0,0}, viewportExtent };
+    vkCmdSetScissor(cmdBuffer, 0, 1, &scissor);
+
+    for (uint32_t i = 0; i < objList.size(); i++)
+    {
+        RenderObject& obj = objList[i];
+
+        if (obj.gpuCache.dataMesh->type == EditorType::Object)
+        {
+            vkCmdBindPipeline(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, idObjectPipeline);
+            VkBuffer vbufs[] = { obj.gpuCache.surfaceVertBuffer.buffer };
+            VkDeviceSize offsets[] = { 0 };
+            vkCmdBindVertexBuffers(cmdBuffer, 0, 1, vbufs, offsets);
+            vkCmdBindIndexBuffer(cmdBuffer, obj.gpuCache.surfaceIdxBuffer.buffer, 0, VK_INDEX_TYPE_UINT32);
+            vkCmdBindDescriptorSets(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, idObjectPipelineLayout, 0, 1, &cameraDs, 0, nullptr);
+
+            IdPushConstants pc{ obj.getModelMatrix(), objList[i].gpuCache.dataMesh->id };
+            vkCmdPushConstants(cmdBuffer, idObjectPipelineLayout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(pc), &pc);
+
+            vkCmdDrawIndexed(cmdBuffer, obj.gpuCache.surfaceIdxBuffer.count, 1, 0, 0, 0);
+        }
+        else
+        {
+            vkCmdBindPipeline(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, idEditPipeline);
+            VkBuffer vbufs[] = { obj.gpuCache.pointBuffer.buffer };
+            VkDeviceSize offsets[] = { 0 };
+            vkCmdBindVertexBuffers(cmdBuffer, 0, 1, vbufs, offsets);
+            vkCmdBindDescriptorSets(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, idEditPipelineLayout, 0, 1, &cameraDs, 0, nullptr);
+
+            IdPushConstants pc{ obj.getModelMatrix(), 0 };
+            vkCmdPushConstants(cmdBuffer, idEditPipelineLayout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(pc), &pc);
+
+            vkCmdDraw(cmdBuffer, obj.gpuCache.pointBuffer.count, 1, 0, 0);
+        }
+    }
+    vkCmdEndRendering(cmdBuffer);
+}
+
+void IdRenderpass::copyToReadbackBuffer(VulkanContext& context, VkCommandBuffer& cmdBuffer, uint32_t currentFrame, VkExtent2D viewportExtent, glm::ivec2 pickPos)
+{
+    ImageUtils::transitionImageLayout(context, cmdBuffer, idTextures[currentFrame], VK_FORMAT_R32_UINT,
+        VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, 1);
+
+    //make sure box isnt outside of extent bounds
+    int32_t valX = static_cast<int32_t>(pickPos.x) - static_cast<int32_t>(pickRadius);
+    int32_t valY = static_cast<int32_t>(pickPos.y) - static_cast<int32_t>(pickRadius);
+    int32_t maxX = static_cast<int32_t>(viewportExtent.width) - static_cast<int32_t>(boxSize);
+    int32_t maxY = static_cast<int32_t>(viewportExtent.height) - static_cast<int32_t>(boxSize);
+
+    int32_t x = glm::clamp(valX, 0, maxX);
+    int32_t y = glm::clamp(valY, 0, maxY);
+
+
+    VkBufferImageCopy region{};
+    region.imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT /*VkImageAspectFlags */, 0 /*mipLevel*/, 0 /*baseArrayLayer*/, 1 /*layerCount*/ };
+    region.imageOffset = { x, y, 0 };
+    region.imageExtent = { boxSize, boxSize, 1 }; //safe bc min is 0
+    vkCmdCopyImageToBuffer(cmdBuffer, idTextures[currentFrame], VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, readbackBuffer, 1, &region);
 }
 
 void IdRenderpass::updateDescriptorSets(VulkanContext& context)

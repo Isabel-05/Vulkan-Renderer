@@ -1,14 +1,12 @@
 #pragma once
-#include "VulkanContext.h"
-#include "CommandPool.h"
-#include "FrameData.h"
-#include "Swapchain.h"
-#include "RenderObject.h"
 #include "Camera.h"
 #include "Scene.h" 
 #include "ImGuiRenderer.h"
-#include "ShaderResources.h"
 #include "DMesh.h"
+
+#include "SurfacePass.h"
+#include "GridPass.h"
+#include "OutlinePass.h"
 #include "IdRenderpass.h"
 
 #include "CommandHistory.h"
@@ -16,8 +14,6 @@
 
 
 struct PickState { bool wasClicked; uint32_t x; uint32_t y; };
-
-struct IDPushConstants { glm::mat4 model; uint32_t id; };
 
 class VulkanRenderer
 {
@@ -43,25 +39,34 @@ private:
 	VkExtent2D viewportExtent = { 100, 100 };
 
 	Camera camera;
-	Swapchain swapChain;
+
+	//Vulkan Plumbing
 	VulkanContext context;
-	IdRenderpass idPass;
-	ShaderResources shaderResources;
+	Swapchain swapChain;
 	CommandPool commandPool;
 	FrameData frameData;
 
+	//RenderPasses
+	ShaderResources shaderResources;
+	SurfacePass surfacePass;
+	GridPass gridPass;
+	IdRenderpass idPass;
+	OutlinePass outlinePass;
+
+	//Scene Data
 	Scene scene;
 	std::vector<RenderObject> renderObjects;
 
+	//Tools // Editing Operations
 	CommandHistory commandHistory;
 	GrabState grabState;
+	
+	void createRenderpassResources();
+	void cleanupRenderpassResources();
 
-	//Recording/Rendering functions
-	void recordCommandBuffer(VkCommandBuffer commandBuffer, uint32_t imageIndex);
-	void recordIdPass(VkCommandBuffer& cmdBuffer, uint32_t currentFrame, VkDescriptorSet& cameraDS);
-	void recordOutlinePass(VkCommandBuffer& cmdBuffer, uint32_t currentFrame);
+	void update();
+	void recordViewportPasses(VkCommandBuffer& cmdBuffer);
 
-	//update functions
 	void updateObjects();
 	void resizeViewportResources();
 	void updateUniformBuffer(uint32_t currentImage, glm::mat4 viewMatrix, glm::mat4 projectionMatrix);

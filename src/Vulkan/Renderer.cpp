@@ -31,7 +31,6 @@ int VulkanRenderer::init(GLFWwindow* newWindow)
 		//Shader Resources
 		shaderResources.createDescriptorPool(context);
 		shaderResources.createDescriptorSetLayouts(context);
-		shaderResources.createPipelines(context, swapChain.imageFormat);
 		
 		//Rendering loop resources
 		frameData.createUniformBuffers(context);
@@ -44,10 +43,9 @@ int VulkanRenderer::init(GLFWwindow* newWindow)
 		guiRenderer->init((float)swapChain.extent.width, (float)swapChain.extent.height);
 		guiRenderer->loadOutputImages(swapChain.outputSampler, swapChain.outputImageViews);
 
-		idPass.createResources(context, shaderResources.cameraDSLayout, shaderResources.outlineDSLayout,
-			shaderResources.descriptorPool, swapChain.extent, frameData.maxFramesInFlight);
+		createRenderpassResources();
 
-		// Object for testing purposes
+		//Start Cube
 		DMesh dmesh;
 		dmesh.init(1, std::string(ASSET_DIR) + "models/BlenderCube.obj");
 		scene.addObj(dmesh);
@@ -72,31 +70,33 @@ void VulkanRenderer::cleanup()
 	}
 
 	guiRenderer->cleanup();
-
 	swapChain.cleanup(context);
-
 	shaderResources.cleanup(context);
-
-	idPass.cleanup(context);
-
+	cleanupRenderpassResources();
 	frameData.cleanup(context, swapChain.imageCount);
-
 	commandPool.cleanup(context);
-
 	context.cleanup();
 }
 
-
-void VulkanRenderer::drawFrame()
+void VulkanRenderer::createRenderpassResources()
 {
-	commandHistory;
-	vkWaitForFences(context.logicalDevice, 1, &frameData.inFlightFences[currentFrame], VK_TRUE, UINT64_MAX);
+	surfacePass.createResources(context, shaderResources.cameraDSLayout, swapChain.imageFormat);
+	gridPass.createResources(context, swapChain.imageFormat, shaderResources.cameraDSLayout);
+	idPass.createResources(context, shaderResources.cameraDSLayout, shaderResources.outlineDSLayout,
+		shaderResources.descriptorPool, swapChain.extent, frameData.maxFramesInFlight);
+	outlinePass.createResources(context, swapChain.imageFormat, shaderResources.outlineDSLayout);
+}
 
-	uint32_t imageIndex;
-	VkResult result = vkAcquireNextImageKHR(context.logicalDevice, swapChain.handle, UINT64_MAX, frameData.imageAvailableSemaphores[currentFrame], VK_NULL_HANDLE, &imageIndex);
+void VulkanRenderer::cleanupRenderpassResources()
+{
+	surfacePass.cleanup(context);
+	gridPass.cleanup(context);
+	idPass.cleanup(context);
+	outlinePass.cleanup(context);
+}
 
-	guiRenderer->newFrame(currentFrame, scene);
-
+void VulkanRenderer::update()
+{
 	if (scene.isDirty) {
 		updateObjects();
 		scene.isDirty = false;
@@ -111,6 +111,19 @@ void VulkanRenderer::drawFrame()
 	glm::mat4 projectionMatrix = camera.getProjectionMatrix((float)viewportExtent.width / (float)viewportExtent.height, 0.1f, 50.0f);
 	updateUniformBuffer(currentFrame, viewMatrix, projectionMatrix);
 
+	if (grabState.isActive()) {
+		grabState.update(scene, camera, glm::vec2(pick.x, pick.y));
+	}
+}
+
+void VulkanRenderer::drawFrame()
+{
+	update();
+
+	vkWaitForFences(context.logicalDevice, 1, &frameData.inFlightFences[currentFrame], VK_TRUE, UINT64_MAX);
+
+	uint32_t imageIndex;
+	VkResult result = vkAcquireNextImageKHR(context.logicalDevice, swapChain.handle, UINT64_MAX, frameData.imageAvailableSemaphores[currentFrame], VK_NULL_HANDLE, &imageIndex);
 
 	vkResetFences(context.logicalDevice, 1, &frameData.inFlightFences[currentFrame]);
 
@@ -118,33 +131,30 @@ void VulkanRenderer::drawFrame()
 	vkResetCommandBuffer(frameData.commandBuffers[currentFrame], 0);
 
 	// VIEWPORT RENDERING COMMANDS
-	recordCommandBuffer(frameData.commandBuffers[currentFrame], imageIndex);
+	recordViewportPasses(frameData.commandBuffers[currentFrame]);
 
 	//ID PASS (for outline and selection)
 	std::shared_ptr<DMesh> selectedObj = scene.getSelectedObj();
 	bool wantOutline = selectedObj && selectedObj->type == EditorType::Object;
 	if (pick.wasClicked || wantOutline)
 	{
-		recordIdPass(frameData.commandBuffers[currentFrame], currentFrame, frameData.cameraDescriptorSets[currentFrame]);
+		idPass.record(context, frameData.commandBuffers[currentFrame], frameData.cameraDescriptorSets[currentFrame],
+			swapChain, viewportExtent, currentFrame, renderObjects);
+		idPass.copyToReadbackBuffer(context, frameData.commandBuffers[currentFrame], currentFrame, viewportExtent, glm::ivec2(pick.x, pick.y));
 	}
 	if (wantOutline) 
 	{
-		// Transition the ID texture to shader read layout for outline rendering
-		if (pick.wasClicked) {
-			ImageUtils::transitionImageLayout(context, frameData.commandBuffers[currentFrame], idPass.idTextures[currentFrame], VK_FORMAT_R32_UINT,
-				VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, 1);
-		}
-		else {
-			ImageUtils::transitionImageLayout(context, frameData.commandBuffers[currentFrame], idPass.idTextures[currentFrame], VK_FORMAT_R32_UINT,
-				VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, 1);
-		}
-		recordOutlinePass(frameData.commandBuffers[currentFrame], currentFrame);
+		ImageUtils::transitionImageLayout(context, frameData.commandBuffers[currentFrame], idPass.idTextures[currentFrame], VK_FORMAT_R32_UINT,
+			VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, 1);
+		outlinePass.record(frameData.commandBuffers[currentFrame], idPass.outlineDescriptorSets[currentFrame],
+			viewportExtent, swapChain.outputImageViews[currentFrame], scene.getSelectedObjId());
 	}
 
 	//FINISH VIEWPORT RENDERING
 	toShaderRead(frameData.commandBuffers[currentFrame], swapChain.outputImages[currentFrame]);
 
 	// IMGUI RENDERING COMMANDS
+	guiRenderer->newFrame(currentFrame, scene);
 	guiRenderer->updateBuffers(currentFrame, frameData.maxFramesInFlight);
 	ImageUtils::transitionImageLayout(context, frameData.commandBuffers[currentFrame], swapChain.images[imageIndex], swapChain.imageFormat,
 		VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, 1);
@@ -219,233 +229,22 @@ void VulkanRenderer::drawFrame()
 	currentFrame = (currentFrame + 1) % frameData.maxFramesInFlight;
 }
 
-void VulkanRenderer::recordCommandBuffer(VkCommandBuffer commandBuffer, uint32_t imageIndex)
+void VulkanRenderer::recordViewportPasses(VkCommandBuffer& cmdBuffer)
 {
 	VkCommandBufferBeginInfo beginInfo{};
 	beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
 
-	if (vkBeginCommandBuffer(commandBuffer, &beginInfo) != VK_SUCCESS) {
+	if (vkBeginCommandBuffer(cmdBuffer, &beginInfo) != VK_SUCCESS) {
 		throw std::runtime_error("failed to begin recording command buffer!");
 	}
 
-	toColorAt(commandBuffer, swapChain.outputImages[currentFrame]);
+	toColorAt(cmdBuffer, swapChain.outputImages[currentFrame]);
 
-	VkRenderingAttachmentInfoKHR colorAttachment{};
-	colorAttachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO_KHR;
-	colorAttachment.imageView = swapChain.colorImageView;
-	colorAttachment.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-	colorAttachment.resolveMode = VK_RESOLVE_MODE_AVERAGE_BIT;
-	colorAttachment.resolveImageView = swapChain.outputImageViews[currentFrame];
-	colorAttachment.resolveImageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-	colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
-	colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-	float bgcolor = 0.05f;
-	colorAttachment.clearValue.color = { bgcolor, bgcolor, bgcolor, 1.0f };
-
-	VkRenderingAttachmentInfo depthInfo{};
-	depthInfo.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
-	depthInfo.pNext = nullptr;
-	depthInfo.imageView = swapChain.depthImageView;
-	depthInfo.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-	depthInfo.resolveMode = VK_RESOLVE_MODE_SAMPLE_ZERO_BIT;
-	depthInfo.resolveImageView = swapChain.depthResolveView;
-	depthInfo.resolveImageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-	depthInfo.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
-	depthInfo.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-	depthInfo.clearValue.depthStencil = { 1.0f, 0 };
-
-	VkRenderingInfoKHR renderingInfo{};
-	renderingInfo.sType = VK_STRUCTURE_TYPE_RENDERING_INFO_KHR;
-	renderingInfo.renderArea = { {0, 0}, viewportExtent };
-	renderingInfo.layerCount = 1;
-	renderingInfo.colorAttachmentCount = 1;
-	renderingInfo.pColorAttachments = &colorAttachment;
-	renderingInfo.pDepthAttachment = &depthInfo;
-
-	vkCmdBeginRendering(commandBuffer, &renderingInfo);
-
-	VkViewport viewport{};
-	viewport.x = 0.0f;
-	viewport.y = 0.0f;
-	viewport.width = static_cast<float>(viewportExtent.width);
-	viewport.height = static_cast<float>(viewportExtent.height);
-	viewport.minDepth = 0.0f;
-	viewport.maxDepth = 1.0f;
-	vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
-
-	VkRect2D scissor{};
-	scissor.offset = { 0, 0 };
-	scissor.extent = viewportExtent;
-	vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
-
-	if (grabState.isActive()) {
-		grabState.update(scene, camera, glm::vec2(pick.x, pick.y));
-	}
-
-	//DRAW OBJECTS	
-	for (auto& RO : renderObjects)
-	{
-		RO.sync(context, commandPool);
-		RO.drawSurface(context, commandPool, commandBuffer, frameData.cameraDescriptorSets[currentFrame]);
-		
-		if (RO.gpuCache.dataMesh->type == EditorType::Edit)
-		{
-			RO.drawEdges(context, commandPool, commandBuffer, frameData.cameraDescriptorSets[currentFrame]);
-			RO.drawPoints(context, commandPool, commandBuffer, frameData.cameraDescriptorSets[currentFrame]);
-		}
-	}
-	//DRAW GRID
-	vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, shaderResources.GridShaderPl);
-
-	GridPushConstants gridPc{};
-	gridPc.invViewProj = invViewProj;
-	gridPc.cameraPos = camera.getPosition();
-	gridPc.cellSize = 1.0f;
-	gridPc.fadeNear = 10.0f;
-	gridPc.fadeFar = 50.0f;
-	vkCmdPushConstants(commandBuffer, shaderResources.GridShaderLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(GridPushConstants), &gridPc);
-
-	VkDescriptorSet gridSets[] = { frameData.cameraDescriptorSets[currentFrame] };
-	vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, shaderResources.GridShaderLayout, 0, 1, gridSets, 0, nullptr);
-
-	vkCmdDraw(commandBuffer, 3, 1, 0, 0);
-
-
-	vkCmdEndRendering(commandBuffer);
-}
-
-void VulkanRenderer::recordIdPass(VkCommandBuffer& cmdBuffer, uint32_t currentFrame, VkDescriptorSet& cameraDS)
-{
-	ImageUtils::transitionImageLayout(context, cmdBuffer, idPass.idTextures[currentFrame], VK_FORMAT_R32_UINT,
-		VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, 1);
-
-	VkRenderingAttachmentInfo colorAttachment{};
-	colorAttachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
-	colorAttachment.imageView = idPass.idTextureViews[currentFrame];
-	colorAttachment.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-	colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
-	colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-	colorAttachment.clearValue.color.uint32[0] = 0;
-
-	VkRenderingAttachmentInfo depthAttachment{};
-	depthAttachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
-	depthAttachment.imageView = swapChain.depthResolveView;
-	depthAttachment.imageLayout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-	depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;   // reuse depth from the last real frame
-	depthAttachment.storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
-
-	VkRenderingInfo renderInfo{};
-	renderInfo.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
-	renderInfo.renderArea = { {0, 0}, viewportExtent };
-	renderInfo.layerCount = 1;
-	renderInfo.colorAttachmentCount = 1;
-	renderInfo.pColorAttachments = &colorAttachment;
-	renderInfo.pDepthAttachment = &depthAttachment;
-
-	vkCmdBeginRendering(cmdBuffer, &renderInfo);
-
-	VkViewport viewport{ 0, 0, (float)viewportExtent.width, (float)viewportExtent.height, 0.0f, 1.0f };
-	vkCmdSetViewport(cmdBuffer, 0, 1, &viewport);
-	VkRect2D scissor{ {0,0}, viewportExtent };
-	vkCmdSetScissor(cmdBuffer, 0, 1, &scissor);
-
-	for (uint32_t i = 0; i < renderObjects.size(); i++)
-	{
-		RenderObject& obj = renderObjects[i];
-		
-		if (obj.gpuCache.dataMesh->type == EditorType::Object)
-		{
-			vkCmdBindPipeline(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, idPass.idObjectPipeline);
-			VkBuffer vbufs[] = { obj.gpuCache.surfaceVertBuffer.buffer };
-			VkDeviceSize offsets[] = { 0 };
-			vkCmdBindVertexBuffers(cmdBuffer, 0, 1, vbufs, offsets);
-			vkCmdBindIndexBuffer(cmdBuffer, obj.gpuCache.surfaceIdxBuffer.buffer, 0, VK_INDEX_TYPE_UINT32);
-			vkCmdBindDescriptorSets(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, idPass.idObjectPipelineLayout, 0, 1, &cameraDS, 0, nullptr);
-
-			IDPushConstants pc{ obj.getModelMatrix(), renderObjects[i].gpuCache.dataMesh->id };
-			vkCmdPushConstants(cmdBuffer, idPass.idObjectPipelineLayout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(pc), &pc);
-
-			vkCmdDrawIndexed(cmdBuffer, obj.gpuCache.surfaceIdxBuffer.count, 1, 0, 0, 0);
-		}
-		else
-		{
-			vkCmdBindPipeline(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, idPass.idEditPipeline);
-			VkBuffer vbufs[] = { obj.gpuCache.pointBuffer.buffer };
-			VkDeviceSize offsets[] = { 0 };
-			vkCmdBindVertexBuffers(cmdBuffer, 0, 1, vbufs, offsets);
-			vkCmdBindDescriptorSets(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, idPass.idEditPipelineLayout, 0, 1, &cameraDS, 0, nullptr);
-
-			IDPushConstants pc{ obj.getModelMatrix(), 0 };
-			vkCmdPushConstants(cmdBuffer, idPass.idEditPipelineLayout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(pc), &pc);
-
-			vkCmdDraw(cmdBuffer, obj.gpuCache.pointBuffer.count, 1, 0, 0);
-		}
-	}
-	vkCmdEndRendering(cmdBuffer);
-
-	//load part of the id texture into buffer to be picked from by pickId()
-	if (pick.wasClicked)
-	{
-		ImageUtils::transitionImageLayout(context, cmdBuffer, idPass.idTextures[currentFrame], VK_FORMAT_R32_UINT,
-			VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, 1);
-
-		//make sure box isnt outside of extent bounds
-		int32_t valX = static_cast<int32_t>(pick.x) - static_cast<int32_t>(idPass.pickRadius);
-		int32_t valY = static_cast<int32_t>(pick.y) - static_cast<int32_t>(idPass.pickRadius);
-		int32_t maxX = static_cast<int32_t>(viewportExtent.width) - static_cast<int32_t>(idPass.boxSize);
-		int32_t maxY = static_cast<int32_t>(viewportExtent.height) - static_cast<int32_t>(idPass.boxSize);
-
-		int32_t x = glm::clamp(valX, 0, maxX);
-		int32_t y = glm::clamp(valY, 0, maxY);
-
-
-		VkBufferImageCopy region{};
-		region.imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT /*VkImageAspectFlags */, 0 /*mipLevel*/, 0 /*baseArrayLayer*/, 1 /*layerCount*/ };
-		region.imageOffset = { x, y, 0 };
-		region.imageExtent = { idPass.boxSize, idPass.boxSize, 1 }; //safe bc min is 0
-		vkCmdCopyImageToBuffer(cmdBuffer, idPass.idTextures[currentFrame], VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, idPass.readbackBuffer, 1, &region);
-	}
-}
-
-void VulkanRenderer::recordOutlinePass(VkCommandBuffer& cmdBuffer, uint32_t currentFrame)
-{
-	VkRenderingAttachmentInfo colorAttachment{};
-	colorAttachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
-	colorAttachment.imageView = swapChain.outputImageViews[currentFrame];
-	colorAttachment.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-	colorAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_LOAD; // keep the already-shaded scene, outline just overlays it
-	colorAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-
-	VkRenderingInfo renderInfo{};
-	renderInfo.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
-	renderInfo.renderArea = { {0, 0}, viewportExtent };
-	renderInfo.layerCount = 1;
-	renderInfo.colorAttachmentCount = 1;
-	renderInfo.pColorAttachments = &colorAttachment;
-
-	vkCmdBeginRendering(cmdBuffer, &renderInfo);
-
-	VkViewport viewport{ 0, 0, (float)viewportExtent.width, (float)viewportExtent.height, 0.0f, 1.0f };
-	vkCmdSetViewport(cmdBuffer, 0, 1, &viewport);
-	VkRect2D scissor{ {0,0}, viewportExtent };
-	vkCmdSetScissor(cmdBuffer, 0, 1, &scissor);
-
-	vkCmdBindPipeline(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, shaderResources.OutlineShaderPl);
-	vkCmdBindDescriptorSets(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, shaderResources.OutlineShaderLayout,
-		0, 1, &idPass.outlineDescriptorSets[currentFrame], 0, nullptr);
-
-	OutlinePushConstants pc{};
-	pc.selectedId = scene.getSelectedObjId();
-	pc.thickness = 2;
-	pc.texSize = glm::ivec2((int)viewportExtent.width, (int)viewportExtent.height);
-	vkCmdPushConstants(cmdBuffer, shaderResources.OutlineShaderLayout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(OutlinePushConstants), &pc);
-
-	//3 vertices, 1 instance, first vertex 0, first instance 0
-	vkCmdDraw(cmdBuffer, 3, 1, 0, 0); // fullscreen triangle, built from gl_VertexIndex in the vertex shader
+	surfacePass.record(context, cmdBuffer, commandPool, viewportExtent, frameData, swapChain, currentFrame, renderObjects);
+	gridPass.record(cmdBuffer, frameData.cameraDescriptorSets[currentFrame], camera.getPosition(), invViewProj);
 
 	vkCmdEndRendering(cmdBuffer);
 }
-
 
 void VulkanRenderer::updateSelection(uint32_t id)
 {
@@ -603,18 +402,18 @@ void VulkanRenderer::updateObjects()
 		newRO.init(context, commandPool, dmesh);
 
 		GpuMaterial basemat;
-		basemat.pipeline = std::make_shared<VkPipeline>(shaderResources.BaseShaderPl);
-		basemat.pipelineLayout = std::make_shared<VkPipelineLayout>(shaderResources.BaseShaderLayout);
+		basemat.pipeline = std::make_shared<VkPipeline>(surfacePass.BaseShaderPl);
+		basemat.pipelineLayout = std::make_shared<VkPipelineLayout>(surfacePass.BaseShaderLayout);
 		newRO.surfaceMaterial = basemat;
 
 		GpuMaterial edgemat;
-		edgemat.pipeline = std::make_shared<VkPipeline>(shaderResources.LineShaderPl);
-		edgemat.pipelineLayout = std::make_shared<VkPipelineLayout>(shaderResources.LineShaderLayout);
+		edgemat.pipeline = std::make_shared<VkPipeline>(surfacePass.LineShaderPl);
+		edgemat.pipelineLayout = std::make_shared<VkPipelineLayout>(surfacePass.LineShaderLayout);
 		newRO.edgeMaterial = edgemat;
 
 		GpuMaterial pointmat;
-		pointmat.pipeline = std::make_shared<VkPipeline>(shaderResources.PointShaderPl);
-		pointmat.pipelineLayout = std::make_shared<VkPipelineLayout>(shaderResources.PointShaderLayout);
+		pointmat.pipeline = std::make_shared<VkPipeline>(surfacePass.PointShaderPl);
+		pointmat.pipelineLayout = std::make_shared<VkPipelineLayout>(surfacePass.PointShaderLayout);
 		newRO.pointMaterial = pointmat;
 
 		renderObjects.push_back(newRO);
