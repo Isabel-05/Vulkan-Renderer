@@ -18,6 +18,7 @@ void GridPass::record(VkCommandBuffer& cmdBuffer, VkDescriptorSet& cameraDs, glm
 
 	vkCmdDraw(cmdBuffer, 3, 1, 0, 0);
 
+	vkCmdEndRendering(cmdBuffer);
 }
 
 void GridPass::createResources(VulkanContext& context, const VkFormat& swapchainFormat, const VkDescriptorSetLayout& layout)

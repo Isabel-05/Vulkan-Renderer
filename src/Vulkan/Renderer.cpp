@@ -127,46 +127,7 @@ void VulkanRenderer::drawFrame()
 
 	vkResetFences(context.logicalDevice, 1, &frameData.inFlightFences[currentFrame]);
 
-	// COMMAND RECORDING START	
-	vkResetCommandBuffer(frameData.commandBuffers[currentFrame], 0);
-
-	// VIEWPORT RENDERING COMMANDS
-	recordViewportPasses(frameData.commandBuffers[currentFrame]);
-
-	//ID PASS (for outline and selection)
-	std::shared_ptr<DMesh> selectedObj = scene.getSelectedObj();
-	bool wantOutline = selectedObj && selectedObj->type == EditorType::Object;
-	if (pick.wasClicked || wantOutline)
-	{
-		idPass.record(context, frameData.commandBuffers[currentFrame], frameData.cameraDescriptorSets[currentFrame],
-			swapChain, viewportExtent, currentFrame, renderObjects);
-		idPass.copyToReadbackBuffer(context, frameData.commandBuffers[currentFrame], currentFrame, viewportExtent, glm::ivec2(pick.x, pick.y));
-	}
-	if (wantOutline) 
-	{
-		ImageUtils::transitionImageLayout(context, frameData.commandBuffers[currentFrame], idPass.idTextures[currentFrame], VK_FORMAT_R32_UINT,
-			VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, 1);
-		outlinePass.record(frameData.commandBuffers[currentFrame], idPass.outlineDescriptorSets[currentFrame],
-			viewportExtent, swapChain.outputImageViews[currentFrame], scene.getSelectedObjId());
-	}
-
-	//FINISH VIEWPORT RENDERING
-	toShaderRead(frameData.commandBuffers[currentFrame], swapChain.outputImages[currentFrame]);
-
-	// IMGUI RENDERING COMMANDS
-	guiRenderer->newFrame(currentFrame, scene);
-	guiRenderer->updateBuffers(currentFrame, frameData.maxFramesInFlight);
-	ImageUtils::transitionImageLayout(context, frameData.commandBuffers[currentFrame], swapChain.images[imageIndex], swapChain.imageFormat,
-		VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, 1);
-	guiRenderer->recordCmdBuffer(currentFrame, frameData.commandBuffers[currentFrame], commandPool, swapChain.imageViews[imageIndex]);
-
-	// COMMAND RECORDING END
-	ImageUtils::transitionImageLayout(context, frameData.commandBuffers[currentFrame], swapChain.images[imageIndex], swapChain.imageFormat,
-		VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, 1);
-
-	if (vkEndCommandBuffer(frameData.commandBuffers[currentFrame]) != VK_SUCCESS) {
-		throw std::runtime_error("failed to record command buffer!");
-	}
+	recordAllCommands(frameData.commandBuffers[currentFrame], imageIndex);
 
 	// SUBMIT START
 	VkSubmitInfo submitInfo{};
@@ -229,8 +190,11 @@ void VulkanRenderer::drawFrame()
 	currentFrame = (currentFrame + 1) % frameData.maxFramesInFlight;
 }
 
-void VulkanRenderer::recordViewportPasses(VkCommandBuffer& cmdBuffer)
+void VulkanRenderer::recordAllCommands(VkCommandBuffer& cmdBuffer, uint32_t imageIndex)
 {
+	// COMMAND RECORDING START	
+	vkResetCommandBuffer(frameData.commandBuffers[currentFrame], 0);
+
 	VkCommandBufferBeginInfo beginInfo{};
 	beginInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
 
@@ -238,12 +202,46 @@ void VulkanRenderer::recordViewportPasses(VkCommandBuffer& cmdBuffer)
 		throw std::runtime_error("failed to begin recording command buffer!");
 	}
 
+	// VIEWPORT RENDERING COMMANDS
 	toColorAt(cmdBuffer, swapChain.outputImages[currentFrame]);
 
 	surfacePass.record(context, cmdBuffer, commandPool, viewportExtent, frameData, swapChain, currentFrame, renderObjects);
 	gridPass.record(cmdBuffer, frameData.cameraDescriptorSets[currentFrame], camera.getPosition(), invViewProj);
 
-	vkCmdEndRendering(cmdBuffer);
+	//ID PASS (for outline and selection)
+	std::shared_ptr<DMesh> selectedObj = scene.getSelectedObj();
+	bool wantOutline = selectedObj && selectedObj->type == EditorType::Object;
+	if (pick.wasClicked || wantOutline)
+	{
+		idPass.record(context, cmdBuffer, frameData.cameraDescriptorSets[currentFrame],
+			swapChain, viewportExtent, currentFrame, renderObjects);
+		idPass.copyToReadbackBuffer(context, cmdBuffer, currentFrame, viewportExtent, glm::ivec2(pick.x, pick.y));
+	}
+	if (wantOutline)
+	{
+		ImageUtils::transitionImageLayout(context, cmdBuffer, idPass.idTextures[currentFrame], VK_FORMAT_R32_UINT,
+			VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, 1);
+		outlinePass.record(cmdBuffer, idPass.outlineDescriptorSets[currentFrame],
+			viewportExtent, swapChain.outputImageViews[currentFrame], scene.getSelectedObjId());
+	}
+
+	//FINISH VIEWPORT RENDERING
+	toShaderRead(cmdBuffer, swapChain.outputImages[currentFrame]);
+
+	// IMGUI RENDERING COMMANDS
+	guiRenderer->newFrame(currentFrame, scene);
+	guiRenderer->updateBuffers(currentFrame, frameData.maxFramesInFlight);
+	ImageUtils::transitionImageLayout(context, cmdBuffer, swapChain.images[imageIndex], swapChain.imageFormat,
+		VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, 1);
+	guiRenderer->recordCmdBuffer(currentFrame, cmdBuffer, commandPool, swapChain.imageViews[imageIndex]);
+
+	// COMMAND RECORDING END
+	ImageUtils::transitionImageLayout(context, cmdBuffer, swapChain.images[imageIndex], swapChain.imageFormat,
+		VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, 1);
+
+	if (vkEndCommandBuffer(cmdBuffer) != VK_SUCCESS) {
+		throw std::runtime_error("failed to record command buffer!");
+	}
 }
 
 void VulkanRenderer::updateSelection(uint32_t id)
@@ -321,46 +319,6 @@ uint32_t VulkanRenderer::pickId(uint32_t currentFrame, uint32_t pixelX, uint32_t
 	return id;
 }
 
-
-void VulkanRenderer::toColorAt(VkCommandBuffer& cmdBuffer, VkImage& image)
-{
-	VkImageMemoryBarrier2 toColorAttachment{};
-	toColorAttachment.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2;
-	toColorAttachment.srcStageMask = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT;
-	toColorAttachment.srcAccessMask = VK_ACCESS_2_SHADER_READ_BIT; // 0 if first use
-	toColorAttachment.dstStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
-	toColorAttachment.dstAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT;
-	toColorAttachment.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED; // or SHADER_READ_ONLY_OPTIMAL
-	toColorAttachment.newLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-	toColorAttachment.image = image;
-	toColorAttachment.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
-
-	VkDependencyInfo dep{ VK_STRUCTURE_TYPE_DEPENDENCY_INFO };
-	dep.imageMemoryBarrierCount = 1;
-	dep.pImageMemoryBarriers = &toColorAttachment;
-	vkCmdPipelineBarrier2(cmdBuffer, &dep);
-}
-
-void VulkanRenderer::toShaderRead(VkCommandBuffer& cmdBuffer, VkImage& image)
-{
-	VkImageMemoryBarrier2 toShaderRead{};
-	toShaderRead.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2;
-	toShaderRead.srcStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
-	toShaderRead.srcAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT;
-	toShaderRead.dstStageMask = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT;
-	toShaderRead.dstAccessMask = VK_ACCESS_2_SHADER_READ_BIT;
-	toShaderRead.oldLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-	toShaderRead.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-	toShaderRead.image = image;
-	toShaderRead.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
-
-	VkDependencyInfo depInfo{ VK_STRUCTURE_TYPE_DEPENDENCY_INFO };
-	depInfo.imageMemoryBarrierCount = 1;
-	depInfo.pImageMemoryBarriers = &toShaderRead;
-	vkCmdPipelineBarrier2(cmdBuffer, &depInfo);
-}
-
-
 bool VulkanRenderer::checkViewportResize()
 {
 	ImVec2 newAvail = guiRenderer->avail;
@@ -435,6 +393,45 @@ void VulkanRenderer::resizeViewportResources()
 	guiRenderer->reloadOutputImages(swapChain.outputSampler, swapChain.outputImageViews);
 }
 
+void VulkanRenderer::toColorAt(VkCommandBuffer& cmdBuffer, VkImage& image)
+{
+	VkImageMemoryBarrier2 toColorAttachment{};
+	toColorAttachment.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2;
+	toColorAttachment.srcStageMask = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT;
+	toColorAttachment.srcAccessMask = VK_ACCESS_2_SHADER_READ_BIT; // 0 if first use
+	toColorAttachment.dstStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
+	toColorAttachment.dstAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT;
+	toColorAttachment.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED; // or SHADER_READ_ONLY_OPTIMAL
+	toColorAttachment.newLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+	toColorAttachment.image = image;
+	toColorAttachment.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+
+	VkDependencyInfo dep{ VK_STRUCTURE_TYPE_DEPENDENCY_INFO };
+	dep.imageMemoryBarrierCount = 1;
+	dep.pImageMemoryBarriers = &toColorAttachment;
+	vkCmdPipelineBarrier2(cmdBuffer, &dep);
+}
+
+void VulkanRenderer::toShaderRead(VkCommandBuffer& cmdBuffer, VkImage& image)
+{
+	VkImageMemoryBarrier2 toShaderRead{};
+	toShaderRead.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2;
+	toShaderRead.srcStageMask = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
+	toShaderRead.srcAccessMask = VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT;
+	toShaderRead.dstStageMask = VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT;
+	toShaderRead.dstAccessMask = VK_ACCESS_2_SHADER_READ_BIT;
+	toShaderRead.oldLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+	toShaderRead.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+	toShaderRead.image = image;
+	toShaderRead.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+
+	VkDependencyInfo depInfo{ VK_STRUCTURE_TYPE_DEPENDENCY_INFO };
+	depInfo.imageMemoryBarrierCount = 1;
+	depInfo.pImageMemoryBarriers = &toShaderRead;
+	vkCmdPipelineBarrier2(cmdBuffer, &depInfo);
+}
+
+
 /////////////
 //PUBLIC API
 
@@ -461,7 +458,8 @@ void VulkanRenderer::onKey(int key, int scancode, int action, int mods)
 	//pressed G
 	if (scancode == g && action == 1)
 	{
-		grabState.begin(scene, camera, glm::vec2(pick.x, pick.y));
+		if(scene.getSelectedObj() != 0)
+			grabState.begin(scene, camera, glm::vec2(pick.x, pick.y));
 	}
 	//pressed tab
 	if (scancode == tab && action == 1) {

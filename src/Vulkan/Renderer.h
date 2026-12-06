@@ -65,7 +65,7 @@ private:
 	void cleanupRenderpassResources();
 
 	void update();
-	void recordViewportPasses(VkCommandBuffer& cmdBuffer);
+	void recordAllCommands(VkCommandBuffer& cmdBuffer, uint32_t imageIndex);
 
 	void updateObjects();
 	void resizeViewportResources();
