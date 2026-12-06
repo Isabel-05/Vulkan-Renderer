@@ -276,9 +276,8 @@ uint32_t VulkanRenderer::pickId(uint32_t currentFrame, uint32_t pixelX, uint32_t
 
 bool VulkanRenderer::checkViewportResize()
 {
-	ImVec2 newAvail = guiRenderer->avail;
-	uint32_t newH = std::max((int)idPass.boxSize + 1, (int)newAvail.y);
-	uint32_t newW = std::max((int)idPass.boxSize + 1, (int)newAvail.x);
+	uint32_t newW = std::max((int)idPass.boxSize + 1, static_cast<int>(guiRenderer->viewport.width));
+	uint32_t newH = std::max((int)idPass.boxSize + 1, static_cast<int>(guiRenderer->viewport.height));
 
 	if (newW != viewportExtent.width || newH != viewportExtent.height)
 	{

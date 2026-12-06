@@ -1,5 +1,7 @@
 #include "EditorApplication.h"
-
+#include "UIPanels.h"
+#include <imgui.h>
+#include <GLFW/glfw3.h>
 
 void EditorApp::init()
 {
@@ -60,15 +62,16 @@ void EditorApp::onKey(int key, int scancode, int action, int mods)
 		commandHistory.redo();
 	}
 
-	guiRenderer->handleKey(key, scancode, action, mods);
+	UIPanels::handleKey(key, scancode, action, mods);
 }
 
 void EditorApp::onMouseMove(double xpos, double ypos, float xoffset, float yoffset)
 {
+	//todo: input scale
 	camera.processMouseMovement(xoffset, yoffset);
-	float scaledX = static_cast<float>(xpos * inputScale);
-	float scaledY = static_cast<float>(ypos * inputScale);
-	guiRenderer->handleMousePos(scaledX, scaledY);
+	float scaledX = static_cast<float>(xpos);
+	float scaledY = static_cast<float>(ypos);
+	UIPanels::handleMousePos(scaledX, scaledY);
 	if (!pick.wasClicked)
 	{
 		pick.x = scaledX;
@@ -83,16 +86,12 @@ void EditorApp::onMousePressed(int button, int action, int mods)
 	}
 
 	//NOT ON VIEWPORT-> PASS INPUT TO GUI
-	if (!guiRenderer->isViewportHovered())
+	if (!viewport->isHovered)
 	{
-		guiRenderer->handleMouseButton(button, action);
-
+		UIPanels::handleMouseButton(button, action);
 		// if the mouse leaves the viewport while the mouse is pressed release the camera
-		if (button == GLFW_MOUSE_BUTTON_MIDDLE && action == GLFW_RELEASE)
-		{
-			camera.mousePressed = false;
-		}
-		return;
+		if (button == GLFW_MOUSE_BUTTON_MIDDLE && action == GLFW_RELEASE) { camera.mousePressed = false; return; }
+		
 	}
 
 	//PICKING OBJECT/VERTEX
@@ -101,33 +100,27 @@ void EditorApp::onMousePressed(int button, int action, int mods)
 		pick.wasClicked = true;
 
 		//convert from glfw global input to viewport/image coordinates
-		float localX = ((float)pick.x - guiRenderer->viewportScreenPos.x);
-		float localY = ((float)pick.y - guiRenderer->viewportScreenPos.y);
+		float localX = ((float)pick.x - viewport->screenPosX);
+		float localY = ((float)pick.y - viewport->screenPosY);
 
 		//make sure inputs are in bounds of the viewport
-		float maxX = (float)viewportExtent.width - 1.0f;
-		float maxY = (float)viewportExtent.height - 1.0f;
-		pick.x = static_cast<uint32_t>(std::clamp(localX, 0.0f, maxX));
-		pick.y = static_cast<uint32_t>(std::clamp(localY, 0.0f, maxY));
+		float maxX = (float)viewport->width - 1.0f;
+		float maxY = (float)viewport->height - 1.0f;
+		pick.x = static_cast<uint32_t>(glm::clamp(localX, 0.0f, maxX));
+		pick.y = static_cast<uint32_t>(glm::clamp(localY, 0.0f, maxY));
 	}
 
 	//MIDDLE MOUSE-> CAMERA
-	if (button == GLFW_MOUSE_BUTTON_MIDDLE && action == GLFW_PRESS)
-	{
-		camera.mousePressed = true;
-	}
-	else if (button == GLFW_MOUSE_BUTTON_MIDDLE && action == GLFW_RELEASE)
-	{
-		camera.mousePressed = false;
-	}
+	if (button == GLFW_MOUSE_BUTTON_MIDDLE && action == GLFW_PRESS){ camera.mousePressed = true; }
+	else if (button == GLFW_MOUSE_BUTTON_MIDDLE && action == GLFW_RELEASE){ camera.mousePressed = false; }
 
 	//if mouse leaves window while ui is being pressed set to released
-	guiRenderer->handleMouseButton(button, action);
+	UIPanels::handleMouseButton(button, action);
 }
 
 void EditorApp::onMouseWheel(double xoffset, double yoffset)
 {
-	if (ImGui::GetIO().WantCaptureMouse && !guiRenderer->isViewportHovered())
+	if (ImGui::GetIO().WantCaptureMouse && !viewport->isHovered)
 	{
 		// Pass mouse wheel input to ImGui for UI interaction
 		ImGuiIO& io = ImGui::GetIO();

@@ -4,6 +4,7 @@
 #include "CommandHistory.h"
 #include "MoveCommand.h"
 #include "PickState.h"
+#include "ViewportState.h"
 
 
 class EditorApp
@@ -19,6 +20,7 @@ public:
 	void onMouseWheel(double xoffset, double yoffset);
 
 	PickState pick;
+	ViewportState* viewport = nullptr;
 	Scene scene;
 	Camera camera;
 

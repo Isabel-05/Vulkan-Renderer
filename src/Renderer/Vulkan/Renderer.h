@@ -2,6 +2,7 @@
 #include "ImGuiRenderer.h"
 #include "DMesh.h"
 #include "Camera.h"
+#include "ViewportState.h"
 
 #include "SurfacePass.h"
 #include "GridPass.h"
@@ -21,10 +22,11 @@ public:
 
 	void drawFrame(Scene& scene, Camera& camera, PickState& pick);
 
-	//Callbacks
 	void onResize();
+	ViewportState* getViewport() { return &guiRenderer->viewport; }
 
 private:
+
 	void update(Scene& scene, Camera& camera);
 	void recordAllCommands(Scene& scene, Camera& camera, uint32_t imageIndex, PickState& pick);
 

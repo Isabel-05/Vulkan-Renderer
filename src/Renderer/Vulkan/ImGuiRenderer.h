@@ -18,6 +18,7 @@
 #include "CommandPool.h"
 #include "RenderObject.h"
 #include "Scene.h"
+#include "ViewportState.h"
 
 class VulkanContext;
 
@@ -42,19 +43,7 @@ public:
 	void updateBuffers(uint32_t currentFrame, uint32_t maxFramesInFlight);
 	void recordCmdBuffer(uint32_t currentFrame, VkCommandBuffer& commandBuffer, CommandPool& cmdPool, VkImageView& imageView); 
 
-	// Input event handling
-	void handleKey(int key, int scancode, int action, int mods);
-	void handleMousePos(float x, float y);
-	void handleMouseButton(int button, bool pressed);
-	bool getWantKeyCapture();
-	void charPressed(uint32_t key);
-
-	bool isViewportHovered() { return viewportHovered; }
-
-	ImVec2 cursor;
-	ImVec2 avail;
-	ImVec2 viewportScreenPos;
-
+	ViewportState viewport{};
 private:
 
 	//init stuff
@@ -105,7 +94,5 @@ private:
 
 	VkPipelineRenderingCreateInfo renderingInfo{};    
 	VkFormat colorFormat = VkFormat::VK_FORMAT_B8G8R8A8_SRGB;
-
-	bool viewportHovered = false;
 };
 

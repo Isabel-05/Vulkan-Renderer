@@ -683,12 +683,16 @@ void ImGuiRenderer::createViewport(uint32_t currentFrame, Scene& scene)
 
 	
 	//set variables and center image within the available region
-	avail = ImGui::GetContentRegionAvail();
-	cursor = ImGui::GetCursorPos();
-	viewportScreenPos = ImGui::GetCursorScreenPos();
+	ImVec2 contavail = ImGui::GetContentRegionAvail();
+	viewport.width = contavail.x;
+	viewport.height = contavail.y;
 
-	ImGui::Image(viewportTextureIds[currentFrame], avail);
-	viewportHovered = ImGui::IsItemHovered();
+	ImVec2 screenPos = ImGui::GetCursorScreenPos();
+	viewport.screenPosX = screenPos.x;
+	viewport.screenPosY = screenPos.y;
+
+	ImGui::Image(viewportTextureIds[currentFrame], contavail);
+	viewport.isHovered = ImGui::IsItemHovered();
 
 	ImGui::End();
 
@@ -962,32 +966,4 @@ void ImGuiRenderer::recordCmdBuffer(uint32_t currentFrame, VkCommandBuffer& comm
 	vkCmdEndRendering(commandBuffer);
 }
 
-void ImGuiRenderer::handleKey(int key, int scancode, int action, int mods)
-{
-	//TODO
-}
 
-void ImGuiRenderer::handleMousePos(float x, float y)
-{
-	ImGuiIO& io = ImGui::GetIO();
-	// Modern event API for mouse position
-	io.AddMousePosEvent(x, y);
-}
-
-void ImGuiRenderer::handleMouseButton(int button, bool pressed)
-{
-	ImGuiIO& io = ImGui::GetIO();
-	// Modern event API for mouse buttons (0: Left, 1: Right, 2: Middle)
-	io.AddMouseButtonEvent(button, pressed);
-}
-
-bool ImGuiRenderer::getWantKeyCapture()
-{
-	return ImGui::GetIO().WantCaptureKeyboard;
-}
-
-void ImGuiRenderer::charPressed(uint32_t key)
-{
-	ImGuiIO& io = ImGui::GetIO();
-	io.AddInputCharacter(key);
-}

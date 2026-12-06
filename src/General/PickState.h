@@ -1,8 +1,9 @@
+#pragma once
 #include <cstdint>
 
 struct PickState 
 {
-	bool wasClicked;
-	uint32_t x;
-	uint32_t y;
+	bool wasClicked = false;
+	uint32_t x = 0;
+	uint32_t y = 0;
 };

@@ -9,7 +9,9 @@ static ImGui_ImplVulkanH_Window g_MainWindowData;
 const int WIDTH = 1800;
 const int HEIGHT = 1200;
 
-GLFWwindow* initWindow(std::string wName = "Test Window", const int width = WIDTH, const int height = HEIGHT)
+struct AppContext { VulkanRenderer* vkr; EditorApp* edp; };
+
+GLFWwindow* initWindow(std::string wName = "3DCC", const int width = WIDTH, const int height = HEIGHT)
 {
 	glfwInit();
 	//set glfw to not use OpenGL
@@ -22,8 +24,8 @@ GLFWwindow* initWindow(std::string wName = "Test Window", const int width = WIDT
 
 static void framebufferResizeCallback(GLFWwindow* window, int width, int height) 
 {
-	auto app = reinterpret_cast<VulkanRenderer*>(glfwGetWindowUserPointer(window));
-	app->onResize();
+	auto app = reinterpret_cast<AppContext*>(glfwGetWindowUserPointer(window));
+	app->vkr->onResize();
 }
 
 void mouseCallback(GLFWwindow* window, double xpos, double ypos) {
@@ -46,26 +48,26 @@ void mouseCallback(GLFWwindow* window, double xpos, double ypos) {
 	lastY = ypos;
 
 	// Convert mouse movement to camera rotation
-	auto app = reinterpret_cast<EditorApp*>(glfwGetWindowUserPointer(window));
-	app->onMouseMove(xpos, ypos, xoffset, yoffset);
+	auto app = reinterpret_cast<AppContext*>(glfwGetWindowUserPointer(window));
+	app->edp->onMouseMove(xpos, ypos, xoffset, yoffset);
 }
 
 void mouse_button_callback(GLFWwindow* window, int button, int action, int mods)
 {
-	auto app = reinterpret_cast<EditorApp*>(glfwGetWindowUserPointer(window));
-	app->onMousePressed(button, action, mods);
+	auto app = reinterpret_cast<AppContext*>(glfwGetWindowUserPointer(window));
+	app->edp->onMousePressed(button, action, mods);
 }
 
 void mouse_wheel_callback(GLFWwindow* window, double xoffset, double yoffset)
 {
-	auto app = reinterpret_cast<EditorApp*>(glfwGetWindowUserPointer(window));
-	app->onMouseWheel(xoffset, yoffset);
+	auto app = reinterpret_cast<AppContext*>(glfwGetWindowUserPointer(window));
+	app->edp->onMouseWheel(xoffset, yoffset);
 }
 
 void key_callback(GLFWwindow* window, int key, int scancode, int action, int mods)
 {
-	auto app = reinterpret_cast<EditorApp*>(glfwGetWindowUserPointer(window));
-	app->onKey(key, scancode, action, mods);
+	auto app = reinterpret_cast<AppContext*>(glfwGetWindowUserPointer(window));
+	app->edp->onKey(key, scancode, action, mods);
 }
 
 
@@ -81,7 +83,7 @@ void setWindowCallbacks(GLFWwindow* window)
 
 int main()
 {
-	GLFWwindow* window = initWindow("My first attempt at Vulkan");
+	GLFWwindow* window = initWindow("3DCC");
 
 	if (!glfwVulkanSupported()) {
 		printf("GLFW: Vulkan Not Supported\n");
@@ -93,8 +95,11 @@ int main()
 
 	if (renderer.init(window) == EXIT_FAILURE) { return EXIT_FAILURE; }
 	editorApp.init();
+	editorApp.viewport = renderer.getViewport();
 
-	glfwSetWindowUserPointer(window, &editorApp);
+	AppContext ctx{ &renderer, &editorApp }; 
+
+	glfwSetWindowUserPointer(window, &ctx);
 	setWindowCallbacks(window);
 
 	//event loop until user closes window
