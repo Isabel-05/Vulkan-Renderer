@@ -38,8 +38,6 @@ private:
 	std::unique_ptr<ImGuiRenderer> guiRenderer;
 	VkExtent2D viewportExtent = { 100, 100 };
 
-	Camera camera;
-
 	//Vulkan Plumbing
 	VulkanContext context;
 	Swapchain swapChain;
@@ -53,9 +51,11 @@ private:
 	IdRenderpass idPass;
 	OutlinePass outlinePass;
 
+	std::vector<RenderObject> renderObjects;
+
 	//Scene Data
 	Scene scene;
-	std::vector<RenderObject> renderObjects;
+	Camera camera;
 
 	//Tools // Editing Operations
 	CommandHistory commandHistory;
