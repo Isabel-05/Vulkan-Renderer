@@ -16,8 +16,11 @@ public:
 
 	uint32_t getSelectedObjId();
 	void setSelectedObjId(uint32_t value);
+
 	std::shared_ptr<DMesh> getSelectedObj();
 	uint32_t getNextObjectId();
+
+	void updateSelection(uint32_t id);
 
 	std::vector<std::shared_ptr<DMesh>> objList;
 	bool isDirty = true;

@@ -50,3 +50,37 @@ uint32_t Scene::getNextObjectId()
 	}
 	return newId;
 }
+
+void Scene::updateSelection(uint32_t id)
+{
+	std::shared_ptr<DMesh> selectedObj = getSelectedObj();
+	EditorType type = selectedObj ? selectedObj->type : EditorType::Object;
+
+	if (id != 0)
+	{
+		switch (type)
+		{
+		case EditorType::Object:
+			setSelectedObjId(id);
+			break;
+		case EditorType::Edit:
+			std::shared_ptr<DMesh> selectedObj = getSelectedObj();
+			selectedObj->clearSelection();
+			selectedObj->vertSelected[id - 1] = 1;
+			selectedObj->markSelectionDirty();
+		}
+	}
+	else
+	{
+		switch (type)
+		{
+		case EditorType::Object:
+			setSelectedObjId(0);
+			break;
+		case EditorType::Edit:
+			std::shared_ptr<DMesh> selectedObj = getSelectedObj();
+			selectedObj->clearSelection();
+			selectedObj->markSelectionDirty();
+		}
+	}
+}

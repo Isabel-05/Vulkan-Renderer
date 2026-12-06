@@ -1,5 +1,6 @@
+#pragma once
 #include "Renderer.h"
-#include "ImGuiRenderer.h"
+#include "EditorApplication.h"
 
 #include <iostream>
 #include <chrono>
@@ -45,25 +46,25 @@ void mouseCallback(GLFWwindow* window, double xpos, double ypos) {
 	lastY = ypos;
 
 	// Convert mouse movement to camera rotation
-	auto app = reinterpret_cast<VulkanRenderer*>(glfwGetWindowUserPointer(window));
+	auto app = reinterpret_cast<EditorApp*>(glfwGetWindowUserPointer(window));
 	app->onMouseMove(xpos, ypos, xoffset, yoffset);
 }
 
 void mouse_button_callback(GLFWwindow* window, int button, int action, int mods)
 {
-	auto app = reinterpret_cast<VulkanRenderer*>(glfwGetWindowUserPointer(window));
+	auto app = reinterpret_cast<EditorApp*>(glfwGetWindowUserPointer(window));
 	app->onMousePressed(button, action, mods);
 }
 
 void mouse_wheel_callback(GLFWwindow* window, double xoffset, double yoffset)
 {
-	auto app = reinterpret_cast<VulkanRenderer*>(glfwGetWindowUserPointer(window));
+	auto app = reinterpret_cast<EditorApp*>(glfwGetWindowUserPointer(window));
 	app->onMouseWheel(xoffset, yoffset);
 }
 
 void key_callback(GLFWwindow* window, int key, int scancode, int action, int mods)
 {
-	auto app = reinterpret_cast<VulkanRenderer*>(glfwGetWindowUserPointer(window));
+	auto app = reinterpret_cast<EditorApp*>(glfwGetWindowUserPointer(window));
 	app->onKey(key, scancode, action, mods);
 }
 
@@ -88,19 +89,21 @@ int main()
 	}
 
 	VulkanRenderer renderer;
-
-	glfwSetWindowUserPointer(window, &renderer);
-	setWindowCallbacks(window);
+	EditorApp editorApp;
 
 	if (renderer.init(window) == EXIT_FAILURE) { return EXIT_FAILURE; }
+	editorApp.init();
 
+	glfwSetWindowUserPointer(window, &editorApp);
+	setWindowCallbacks(window);
 
 	//event loop until user closes window
 	while (!glfwWindowShouldClose(window)) 
 	{
 		glfwPollEvents();
 
-		renderer.drawFrame();
+		editorApp.update();
+		renderer.drawFrame(editorApp.scene, editorApp.camera, editorApp.pick);
 	}
 
 	renderer.cleanup();
