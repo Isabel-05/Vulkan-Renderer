@@ -20,15 +20,14 @@ public:
 	int init(GLFWwindow* newWindow);
 	void cleanup();
 
-	void drawFrame(Scene& scene, Camera& camera, PickState& pick);
+	void drawFrame(Scene& scene, Camera& camera, PickState& pick, ViewportState& viewport);
 
 	void onResize();
-	ViewportState* getViewport() { return &guiRenderer->viewport; }
 
 private:
 
-	void update(Scene& scene, Camera& camera);
-	void recordAllCommands(Scene& scene, Camera& camera, uint32_t imageIndex, PickState& pick);
+	void update(Scene& scene, Camera& camera, ViewportState& viewport);
+	void recordAllCommands(Scene& scene, Camera& camera, uint32_t imageIndex, PickState& pick, ViewportState& viewport);
 
 	std::unique_ptr<ImGuiRenderer> guiRenderer;
 	VkExtent2D viewportExtent = { 100, 100 };
@@ -59,7 +58,7 @@ private:
 	void updateUniformBuffer(uint32_t currentImage, glm::mat4 viewMatrix, glm::mat4 projectionMatrix);
 
 	//helper functions
-	bool checkViewportResize();
+	bool checkViewportResize(ViewportState& viewport);
 	void toColorAt(VkCommandBuffer& cmdBuffer, VkImage& image);
 	void toShaderRead(VkCommandBuffer& cmdBuffer, VkImage& image);
 

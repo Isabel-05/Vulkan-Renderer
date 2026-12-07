@@ -86,7 +86,7 @@ void VulkanRenderer::cleanupRenderpassResources()
 	outlinePass.cleanup(context);
 }
 
-void VulkanRenderer::update(Scene& scene, Camera& camera)
+void VulkanRenderer::update(Scene& scene, Camera& camera, ViewportState& viewport)
 {
 	if (scene.isDirty) {
 		updateObjects(scene);
@@ -94,7 +94,7 @@ void VulkanRenderer::update(Scene& scene, Camera& camera)
 	}
 
 	// VIEWPORT RESIZE HANDLING	
-	if (checkViewportResize())
+	if (checkViewportResize(viewport))
 		resizeViewportResources();
 
 	// UPDATE VIEW PROJECTION UBO	
@@ -103,9 +103,9 @@ void VulkanRenderer::update(Scene& scene, Camera& camera)
 	updateUniformBuffer(currentFrame, viewMatrix, projectionMatrix);
 }
 
-void VulkanRenderer::drawFrame(Scene& scene, Camera& camera, PickState& pick)
+void VulkanRenderer::drawFrame(Scene& scene, Camera& camera, PickState& pick, ViewportState& viewport)
 {
-	update(scene, camera);
+	update(scene, camera, viewport);
 
 	vkWaitForFences(context.logicalDevice, 1, &frameData.inFlightFences[currentFrame], VK_TRUE, UINT64_MAX);
 
@@ -114,7 +114,7 @@ void VulkanRenderer::drawFrame(Scene& scene, Camera& camera, PickState& pick)
 
 	vkResetFences(context.logicalDevice, 1, &frameData.inFlightFences[currentFrame]);
 
-	recordAllCommands(scene, camera, imageIndex, pick);
+	recordAllCommands(scene, camera, imageIndex, pick, viewport);
 
 	// SUBMIT START
 	VkSubmitInfo submitInfo{};
@@ -177,7 +177,7 @@ void VulkanRenderer::drawFrame(Scene& scene, Camera& camera, PickState& pick)
 	currentFrame = (currentFrame + 1) % frameData.maxFramesInFlight;
 }
 
-void VulkanRenderer::recordAllCommands(Scene& scene, Camera& camera, uint32_t imageIndex, PickState& pick)
+void VulkanRenderer::recordAllCommands(Scene& scene, Camera& camera, uint32_t imageIndex, PickState& pick, ViewportState& viewport)
 {
 	VkCommandBuffer cmdBuffer = frameData.commandBuffers[currentFrame];
 
@@ -218,7 +218,7 @@ void VulkanRenderer::recordAllCommands(Scene& scene, Camera& camera, uint32_t im
 	toShaderRead(cmdBuffer, swapChain.outputImages[currentFrame]);
 
 	// IMGUI RENDERING COMMANDS
-	guiRenderer->newFrame(currentFrame, scene);
+	viewport.textureHandle = (void*)guiRenderer->getViewportTextureHandle(currentFrame);
 	guiRenderer->updateBuffers(currentFrame, frameData.maxFramesInFlight);
 	ImageUtils::transitionImageLayout(context, cmdBuffer, swapChain.images[imageIndex], swapChain.imageFormat,
 		VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, 1);
@@ -274,10 +274,10 @@ uint32_t VulkanRenderer::pickId(uint32_t currentFrame, uint32_t pixelX, uint32_t
 	return id;
 }
 
-bool VulkanRenderer::checkViewportResize()
+bool VulkanRenderer::checkViewportResize(ViewportState& viewport)
 {
-	uint32_t newW = std::max((int)idPass.boxSize + 1, static_cast<int>(guiRenderer->viewport.width));
-	uint32_t newH = std::max((int)idPass.boxSize + 1, static_cast<int>(guiRenderer->viewport.height));
+	uint32_t newW = std::max((int)idPass.boxSize + 1, static_cast<int>(viewport.width));
+	uint32_t newH = std::max((int)idPass.boxSize + 1, static_cast<int>(viewport.height));
 
 	if (newW != viewportExtent.width || newH != viewportExtent.height)
 	{

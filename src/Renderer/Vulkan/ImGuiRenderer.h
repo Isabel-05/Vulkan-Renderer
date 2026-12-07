@@ -37,28 +37,19 @@ public:
 	//For Viewport Image
 	void loadOutputImages(VkSampler& sampler, std::vector<VkImageView>& outputImageViews);
 	void reloadOutputImages(VkSampler& sampler, std::vector<VkImageView>& outputImageViews);
+	ImTextureID getViewportTextureHandle(uint32_t currentFrame);
 
-	// Frame-by-frame rendering operations
-	void newFrame(uint32_t currentFrame, Scene& scene);
+	// command recording
 	void updateBuffers(uint32_t currentFrame, uint32_t maxFramesInFlight);
 	void recordCmdBuffer(uint32_t currentFrame, VkCommandBuffer& commandBuffer, CommandPool& cmdPool, VkImageView& imageView); 
-
-	ViewportState viewport{};
 private:
 
 	//init stuff
 	void createPipeline();
 	void initTexture();
-	void setStyle();
 
 	//frame-by-frame update stuff
-	void setupDockspace(ImGuiID dockspace_id);
 	void updateTexture(CommandPool& cmdPool, ImTextureData* tex);
-
-	//UI Window Creation
-	void createViewport(uint32_t currentFrame, Scene& scene);
-	void createPropertiesPanel(Scene& scene);
-	void createObjectList(Scene& scene);
 
 	std::vector<VkDescriptorSet> viewportDescriptorSets;
 	std::vector<ImTextureID> viewportTextureIds;

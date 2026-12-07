@@ -95,7 +95,6 @@ int main()
 
 	if (renderer.init(window) == EXIT_FAILURE) { return EXIT_FAILURE; }
 	editorApp.init();
-	editorApp.viewport = renderer.getViewport();
 
 	AppContext ctx{ &renderer, &editorApp }; 
 
@@ -108,7 +107,7 @@ int main()
 		glfwPollEvents();
 
 		editorApp.update();
-		renderer.drawFrame(editorApp.scene, editorApp.camera, editorApp.pick);
+		renderer.drawFrame(editorApp.scene, editorApp.camera, editorApp.pick, editorApp.viewport);
 	}
 
 	renderer.cleanup();

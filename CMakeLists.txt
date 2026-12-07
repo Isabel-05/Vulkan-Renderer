@@ -53,7 +53,7 @@ target_link_libraries(imgui PUBLIC glfw Vulkan::Vulkan)
 file(GLOB_RECURSE  SOURCES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/*.cpp)
 file(GLOB_RECURSE  HEADERS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/src/*.h)
 
-add_executable(VulkanRenderer ${SOURCES} ${HEADERS})
+add_executable(VulkanRenderer ${SOURCES} ${HEADERS} Vulkan_Renderer_TODO.txt)
 
 add_library(tinyfiledialogs STATIC
     ${CMAKE_SOURCE_DIR}/external/tinyfiledialogs/tinyfiledialogs.h

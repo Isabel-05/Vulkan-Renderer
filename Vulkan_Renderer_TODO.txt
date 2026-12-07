@@ -1,10 +1,21 @@
 NEXT:
 
-- More Editing Actions
+- finish ui refactor
 
-- Making a floating Camera
+- make deleting and adding objects a command
+
+- add functions:
+	- duplicate / delete vertices
+	- scale / rotate
+	- extrude / connect vertices
+
+- axis lock
+
+- Make a floating Camera that feels better to use
 
 - implement a mirror modifier
+
+- add edge and face selection in edit mode
 
 
 ISSUES:
@@ -18,9 +29,7 @@ or a deletion queue
 
 FUTURE:
 
-- Material Node editor / Lighting Models/PBR
-
-- UV Editor
+- Material Node editor + UV Editor // Lighting Models/PBR
 
 - Skeletal Animation // Animation Editor
 

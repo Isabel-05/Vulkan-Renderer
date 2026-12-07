@@ -8,4 +8,6 @@ struct ViewportState
 	bool isHovered = false;
 	float screenPosX = 0.0f;
 	float screenPosY = 0.0f;
+
+	void* textureHandle = nullptr;
 };

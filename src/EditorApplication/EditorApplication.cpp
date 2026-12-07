@@ -10,6 +10,8 @@ void EditorApp::init()
 
 	camera = Camera();
 
+	UIPanels::setStyle();
+
 	//Start Cube
 	DMesh dmesh;
 	dmesh.init(1, std::string(ASSET_DIR) + "models/BlenderCube.obj");
@@ -22,6 +24,8 @@ void EditorApp::update()
 	if (grabState.isActive()) {
 		grabState.update(scene, camera, glm::vec2(pick.x, pick.y));
 	}
+
+	UIPanels::newFrame(viewport, scene);
 }
 
 void EditorApp::onKey(int key, int scancode, int action, int mods)
@@ -86,12 +90,14 @@ void EditorApp::onMousePressed(int button, int action, int mods)
 	}
 
 	//NOT ON VIEWPORT-> PASS INPUT TO GUI
-	if (!viewport->isHovered)
+	if (!viewport.isHovered)
 	{
 		UIPanels::handleMouseButton(button, action);
 		// if the mouse leaves the viewport while the mouse is pressed release the camera
-		if (button == GLFW_MOUSE_BUTTON_MIDDLE && action == GLFW_RELEASE) { camera.mousePressed = false; return; }
-		
+		if (button == GLFW_MOUSE_BUTTON_MIDDLE && action == GLFW_RELEASE) {
+			camera.mousePressed = false;
+		}
+		return;
 	}
 
 	//PICKING OBJECT/VERTEX
@@ -100,12 +106,12 @@ void EditorApp::onMousePressed(int button, int action, int mods)
 		pick.wasClicked = true;
 
 		//convert from glfw global input to viewport/image coordinates
-		float localX = ((float)pick.x - viewport->screenPosX);
-		float localY = ((float)pick.y - viewport->screenPosY);
+		float localX = ((float)pick.x - viewport.screenPosX);
+		float localY = ((float)pick.y - viewport.screenPosY);
 
 		//make sure inputs are in bounds of the viewport
-		float maxX = (float)viewport->width - 1.0f;
-		float maxY = (float)viewport->height - 1.0f;
+		float maxX = (float)viewport.width - 1.0f;
+		float maxY = (float)viewport.height - 1.0f;
 		pick.x = static_cast<uint32_t>(glm::clamp(localX, 0.0f, maxX));
 		pick.y = static_cast<uint32_t>(glm::clamp(localY, 0.0f, maxY));
 	}
@@ -120,7 +126,7 @@ void EditorApp::onMousePressed(int button, int action, int mods)
 
 void EditorApp::onMouseWheel(double xoffset, double yoffset)
 {
-	if (ImGui::GetIO().WantCaptureMouse && !viewport->isHovered)
+	if (ImGui::GetIO().WantCaptureMouse && !viewport.isHovered)
 	{
 		// Pass mouse wheel input to ImGui for UI interaction
 		ImGuiIO& io = ImGui::GetIO();

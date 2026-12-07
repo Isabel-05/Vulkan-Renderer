@@ -19,8 +19,9 @@ public:
 	void onMousePressed(int button, int action, int mods);
 	void onMouseWheel(double xoffset, double yoffset);
 
-	PickState pick;
-	ViewportState* viewport = nullptr;
+	PickState pick{};
+	ViewportState viewport{};
+
 	Scene scene;
 	Camera camera;
 

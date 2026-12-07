@@ -3,6 +3,8 @@
 #include <memory>
 #include "ICommand.h"
 
+constexpr unsigned int MAX_COMMANDS = 15;
+
 class CommandHistory
 {
 public:

@@ -2,6 +2,9 @@
 
 void CommandHistory::addCommand(std::unique_ptr<ICommand> inCommand)
 {
+	if (undoStack.size() > MAX_COMMANDS) {
+		undoStack.erase(undoStack.begin());
+	}
 	undoStack.push_back(std::move(inCommand));
 	redoStack.clear();
 }
