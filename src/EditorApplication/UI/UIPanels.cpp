@@ -4,6 +4,7 @@
 #include <stdexcept>
 #include "imgui_internal.h"
 #include <iostream>
+#include "CreateDeleteCommands.h"
 
 namespace
 {
@@ -63,11 +64,11 @@ namespace UIPanels
 		style.ItemSpacing = ImVec2(6, 4);
 	}
 
-	void newFrame(ViewportState& viewport, Scene& scene)
+	void newFrame(ViewportState& viewport, Scene& scene, CommandHistory& commands)
 	{
 		ImGui::NewFrame();
 
-		drawMenubar(scene);
+		drawMenubar(scene, commands);
 
 		ImGuiID dockspace_id = ImGui::GetID("My Dockspace");
 		ImGuiViewport* viewportpointer = ImGui::GetMainViewport();
@@ -80,7 +81,7 @@ namespace UIPanels
 
 		createViewport(viewport, scene);
 
-		createObjectList(scene);
+		createObjectList(scene, commands);
 
 		createPropertiesPanel(scene);
 
@@ -97,7 +98,7 @@ namespace UIPanels
 		}
 	}
 
-	void drawMenubar(Scene& scene)
+	void drawMenubar(Scene& scene, CommandHistory& commands)
 	{
 		if (ImGui::BeginMainMenuBar()) {
 			if (ImGui::BeginMenu("File")) {
@@ -116,8 +117,9 @@ namespace UIPanels
 						try {
 							DMesh dmesh;
 							dmesh.init(scene.getNextObjectId(), path);
-							scene.addObj(dmesh);
-							scene.setSelectedObjId(dmesh.id);
+							CreateObjectCommand cmd = CreateObjectCommand(scene, dmesh);
+							cmd.execute();
+							commands.addCommand(std::make_unique<CreateObjectCommand>(cmd));
 						}
 						catch (const std::runtime_error& e)
 						{
@@ -204,7 +206,7 @@ namespace UIPanels
 		ImGui::PopStyleVar();
 	}
 
-	void createObjectList(Scene& scene)
+	void createObjectList(Scene& scene, CommandHistory& commands)
 	{
 		ImGui::Begin("Objects");
 
@@ -221,8 +223,9 @@ namespace UIPanels
 
 				DMesh dmesh;
 				dmesh.init(newId, baseObjectModelPath);
-				scene.addObj(dmesh);
-				scene.setSelectedObjId(newId);
+				CreateObjectCommand cmd = CreateObjectCommand(scene, dmesh);
+				cmd.execute();
+				commands.addCommand(std::make_unique<CreateObjectCommand>(cmd));
 			}
 			ImGui::EndPopup();
 		}
@@ -231,7 +234,9 @@ namespace UIPanels
 
 		if (ImGui::Button("-"))
 		{
-			scene.removeObj(scene.getSelectedObjId());
+			DeleteObjectCommand cmd = DeleteObjectCommand(scene, *scene.getSelectedObj());
+			cmd.execute();
+			commands.addCommand(std::make_unique<DeleteObjectCommand>(cmd));
 		}
 
 		ImGui::Separator();

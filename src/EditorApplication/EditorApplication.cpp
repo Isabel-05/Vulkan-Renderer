@@ -25,7 +25,7 @@ void EditorApp::update()
 		grabState.update(scene, camera, glm::vec2(pick.x, pick.y));
 	}
 
-	UIPanels::newFrame(viewport, scene);
+	UIPanels::newFrame(viewport, scene, commandHistory);
 }
 
 void EditorApp::onKey(int key, int scancode, int action, int mods)

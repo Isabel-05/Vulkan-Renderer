@@ -1,7 +1,5 @@
 NEXT:
 
-- make deleting and adding objects a command
-
 - add functions:
 	- duplicate / delete vertices
 	- scale / rotate
