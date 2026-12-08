@@ -23,7 +23,7 @@ int VulkanRenderer::init(GLFWwindow* newWindow)
 		swapChain.createImageViews(context);
 		swapChain.createColorResources(context, commandPool, viewportExtent);
 		swapChain.createDepthResources(context, commandPool, viewportExtent);
-		swapChain.createOutputResources(context, frameData.maxFramesInFlight, viewportExtent);
+		swapChain.createOutputResources(context, commandPool, frameData.maxFramesInFlight, viewportExtent);
 
 		//Shader Resources
 		shaderResources.createDescriptorPool(context);
@@ -94,8 +94,9 @@ void VulkanRenderer::update(Scene& scene, Camera& camera, ViewportState& viewpor
 	}
 
 	// VIEWPORT RESIZE HANDLING	
-	if (checkViewportResize(viewport))
+	if (checkViewportResize(viewport)) {
 		resizeViewportResources();
+	}	
 
 	// UPDATE VIEW PROJECTION UBO	
 	glm::mat4 viewMatrix = camera.getViewMatrix();
@@ -284,6 +285,11 @@ bool VulkanRenderer::checkViewportResize(ViewportState& viewport)
 		viewportExtent = { newW, newH };
 		return true;
 	}
+	if (swapChain.outputExtents[currentFrame].width != viewportExtent.width ||
+		swapChain.outputExtents[currentFrame].height != viewportExtent.height)
+	{
+		return true;
+	}
 	return false;
 }
 
@@ -336,13 +342,9 @@ void VulkanRenderer::resizeViewportResources()
 {
 	vkDeviceWaitIdle(context.logicalDevice);
 
-	swapChain.cleanupViewportImages(context);
+	swapChain.recreateCurrentResources(context, commandPool, currentFrame, viewportExtent);
 
-	swapChain.createColorResources(context, commandPool, viewportExtent);
-	swapChain.createDepthResources(context, commandPool, viewportExtent);
-	swapChain.createOutputResources(context, frameData.maxFramesInFlight, viewportExtent);
-
-	idPass.resize(context, viewportExtent);
+	idPass.resizeCurrent(context, viewportExtent, currentFrame);
 
 	guiRenderer->reloadOutputImages(swapChain.outputSampler, swapChain.outputImageViews);
 }

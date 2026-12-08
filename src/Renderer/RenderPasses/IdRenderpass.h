@@ -16,6 +16,7 @@ struct IdRenderpass
 	void createResources(VulkanContext& context, VkDescriptorSetLayout& cameraDsLayout, VkDescriptorSetLayout outlineDS,
 		VkDescriptorPool descriptorPool, VkExtent2D inExtent, uint32_t maxFramesInFlight);
 	void resize(VulkanContext& context, VkExtent2D inExtent);
+	void resizeCurrent(VulkanContext& context, VkExtent2D inExtent, uint32_t currentFrame);
 	void cleanup(VulkanContext& context);
 
 	void record(VulkanContext& context, VkCommandBuffer& cmdBuffer, VkDescriptorSet& cameraDs, Swapchain& swapChain,

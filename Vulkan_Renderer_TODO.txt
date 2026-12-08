@@ -1,7 +1,5 @@
 NEXT:
 
-- finish ui refactor
-
 - make deleting and adding objects a command
 
 - add functions:
@@ -50,8 +48,6 @@ QUALITY OF LIFE:
 REMINDERS:
 
 - i have to do something with the normal matrix in base shader if i non uniform scale or smth
-
-- if you add new files in src you have to rerun cmake because of recursive build
 
 - descriptor pool size is hardcoded to 1000 for simplicity
 

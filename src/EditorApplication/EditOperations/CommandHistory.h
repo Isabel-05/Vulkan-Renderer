@@ -1,5 +1,5 @@
 #pragma once
-#include <vector>
+#include <deque>
 #include <memory>
 #include "ICommand.h"
 
@@ -13,6 +13,6 @@ public:
 	void redo();
 
 private:
-	std::vector<std::unique_ptr<ICommand>> undoStack;
-	std::vector<std::unique_ptr<ICommand>> redoStack;
+	std::deque<std::unique_ptr<ICommand>> undoStack;
+	std::deque<std::unique_ptr<ICommand>> redoStack;
 };

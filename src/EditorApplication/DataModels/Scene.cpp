@@ -64,7 +64,6 @@ void Scene::updateSelection(uint32_t id)
 			setSelectedObjId(id);
 			break;
 		case EditorType::Edit:
-			std::shared_ptr<DMesh> selectedObj = getSelectedObj();
 			selectedObj->clearSelection();
 			selectedObj->vertSelected[id - 1] = 1;
 			selectedObj->markSelectionDirty();
@@ -78,7 +77,6 @@ void Scene::updateSelection(uint32_t id)
 			setSelectedObjId(0);
 			break;
 		case EditorType::Edit:
-			std::shared_ptr<DMesh> selectedObj = getSelectedObj();
 			selectedObj->clearSelection();
 			selectedObj->markSelectionDirty();
 		}

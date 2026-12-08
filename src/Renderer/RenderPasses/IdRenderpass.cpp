@@ -290,3 +290,33 @@ void IdRenderpass::resize(VulkanContext& context, VkExtent2D inExtent)
 
 	updateDescriptorSets(context);
 }
+
+void IdRenderpass::resizeCurrent(VulkanContext& context, VkExtent2D inExtent, uint32_t currentFrame)
+{
+    vkDestroyImageView(context.logicalDevice, idTextureViews[currentFrame], nullptr);
+    vkDestroyImage(context.logicalDevice, idTextures[currentFrame], nullptr);
+    vkFreeMemory(context.logicalDevice, idTextureMemories[currentFrame], nullptr);
+
+    ImageUtils::createImage(
+        context,
+        inExtent.width,
+        inExtent.height,
+        VK_FORMAT_R32_UINT,
+        VkImageTiling::VK_IMAGE_TILING_OPTIMAL,
+        VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_SAMPLED_BIT,
+        VkMemoryPropertyFlagBits::VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
+        idTextures[currentFrame],
+        idTextureMemories[currentFrame]
+    );
+
+    ImageUtils::createImageView(
+        context,
+        idTextures[currentFrame],
+        VK_FORMAT_R32_UINT,
+        VK_IMAGE_ASPECT_COLOR_BIT,
+        idTextureViews[currentFrame],
+        1
+    );
+
+    updateDescriptorSets(context);
+}

@@ -5,6 +5,6 @@ class ICommand
 {
 public:
 	virtual ~ICommand() = default;
-	virtual void excecute() = 0;
-	virtual void unexcecute() = 0;
+	virtual void execute() = 0;
+	virtual void unexecute() = 0;
 };

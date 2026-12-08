@@ -37,6 +37,8 @@ public:
 	std::vector<VkImageView> outputImageViews;
 	std::vector<VkDeviceMemory> outputImageMemories;
 
+	std::vector<VkExtent2D> outputExtents;
+
 	VkSampler outputSampler;
 
 	//Swapchain
@@ -46,7 +48,9 @@ public:
 	//Render Attachments
 	void createDepthResources(VulkanContext& context, CommandPool& cmdPool, VkExtent2D renderExtent);
 	void createColorResources(VulkanContext& context, CommandPool& cmdPool, VkExtent2D renderExtent);
-	void createOutputResources(VulkanContext& context, uint32_t maxFramesInFlight, VkExtent2D renderExtent);
+	void createOutputResources(VulkanContext& context, CommandPool& cmdPool, uint32_t maxFramesInFlight, VkExtent2D renderExtent);
+
+	void recreateCurrentResources(VulkanContext& context, CommandPool& cmdPool, uint32_t currentFrame, VkExtent2D renderExtent);
 
 	void cleanupSwapChain(VulkanContext& context);
 	void cleanupViewportImages(VulkanContext& context);

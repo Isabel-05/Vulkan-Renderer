@@ -137,11 +137,12 @@ void Swapchain::createColorResources(VulkanContext& context, CommandPool& cmdPoo
 
 }
 
-void Swapchain::createOutputResources(VulkanContext& context, uint32_t maxFramesInFlight, VkExtent2D renderExtent)
+void Swapchain::createOutputResources(VulkanContext& context, CommandPool& cmdPool, uint32_t maxFramesInFlight, VkExtent2D renderExtent)
 {
 	outputImages.resize(maxFramesInFlight);
 	outputImageViews.resize(maxFramesInFlight);
 	outputImageMemories.resize(maxFramesInFlight);
+	outputExtents.resize(maxFramesInFlight);
 
 	//NEEDS TO BE CHANGED TO WINDOW EXTENT NOT SWAPCHAIN EXTENT
 	for (int i = 0; i < maxFramesInFlight; i++)
@@ -151,7 +152,41 @@ void Swapchain::createOutputResources(VulkanContext& context, uint32_t maxFrames
 			outputImages[i], outputImageMemories[i], 1);
 		ImageUtils::createImageView(context, outputImages[i], imageFormat, VK_IMAGE_ASPECT_COLOR_BIT, outputImageViews[i], 1);
 
+		ImageUtils::transitionImageLayout(context, cmdPool, outputImages[i], imageFormat, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, 1);
+
+		outputExtents[i] = renderExtent;
 	}
+}
+
+void Swapchain::recreateCurrentResources(VulkanContext& context, CommandPool& cmdPool, uint32_t currentFrame, VkExtent2D renderExtent)
+{
+	vkDestroyImage(context.logicalDevice, depthImage, nullptr);
+	vkFreeMemory(context.logicalDevice, depthImageMemory, nullptr);
+	vkDestroyImageView(context.logicalDevice, depthImageView, nullptr);
+
+	vkDestroyImageView(context.logicalDevice, depthResolveView, nullptr);
+	vkDestroyImage(context.logicalDevice, depthResolveImage, nullptr);
+	vkFreeMemory(context.logicalDevice, depthResolveMemory, nullptr);
+
+	vkDestroyImage(context.logicalDevice, colorImage, nullptr);
+	vkDestroyImageView(context.logicalDevice, colorImageView, nullptr);
+	vkFreeMemory(context.logicalDevice, colorImageMemory, nullptr);
+
+	vkDestroyImage(context.logicalDevice, outputImages[currentFrame], nullptr);
+	vkDestroyImageView(context.logicalDevice, outputImageViews[currentFrame], nullptr);
+	vkFreeMemory(context.logicalDevice, outputImageMemories[currentFrame], nullptr);
+
+	createColorResources(context, cmdPool, renderExtent);
+	createDepthResources(context, cmdPool, renderExtent);
+
+	ImageUtils::createImage(context, renderExtent.width, renderExtent.height, imageFormat, VK_IMAGE_TILING_OPTIMAL,
+		VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
+		outputImages[currentFrame], outputImageMemories[currentFrame], 1);
+	ImageUtils::createImageView(context, outputImages[currentFrame], imageFormat, VK_IMAGE_ASPECT_COLOR_BIT, outputImageViews[currentFrame], 1);
+
+	ImageUtils::transitionImageLayout(context, cmdPool, outputImages[currentFrame], imageFormat, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, 1);
+
+	outputExtents[currentFrame] = renderExtent;
 }
 
 void Swapchain::cleanupSwapChain(VulkanContext& context)
@@ -187,6 +222,8 @@ void Swapchain::cleanupViewportImages(VulkanContext& context)
 		vkDestroyImage(context.logicalDevice, outputImages[i], nullptr);
 		vkDestroyImageView(context.logicalDevice, outputImageViews[i], nullptr);
 		vkFreeMemory(context.logicalDevice, outputImageMemories[i], nullptr);
+
+		outputExtents[i] = {0,0};
 	}
 }
 

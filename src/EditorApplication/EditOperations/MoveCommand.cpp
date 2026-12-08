@@ -7,13 +7,13 @@ MoveObjectCommand::MoveObjectCommand(std::shared_ptr<DMesh> inDmesh, glm::vec3 o
 {
 }
 
-void MoveObjectCommand::excecute()
+void MoveObjectCommand::execute()
 {
 	dmesh->position = targetPosition;
 	dmesh->markPositionsDirty();
 }
 
-void MoveObjectCommand::unexcecute()
+void MoveObjectCommand::unexecute()
 {
 	dmesh->position = ogPosition;
 	dmesh->markPositionsDirty();
@@ -27,7 +27,7 @@ MoveVerticesCommand::MoveVerticesCommand(std::shared_ptr<DMesh> inDmesh, std::ve
 {
 }
 
-void MoveVerticesCommand::excecute()
+void MoveVerticesCommand::execute()
 {
 	for (size_t i = 0; i < indices.size(); i++)
 	{
@@ -36,7 +36,7 @@ void MoveVerticesCommand::excecute()
 	dmesh->markPositionsDirty();
 }
 
-void MoveVerticesCommand::unexcecute()
+void MoveVerticesCommand::unexecute()
 { 
 	for (size_t i = 0; i < indices.size(); i++)
 	{
@@ -68,17 +68,19 @@ void GrabState::update(Scene& scene, Camera& camera, glm::vec2 cursorPos)
 	
 	if (dmesh && dmesh->type == EditorType::Edit)
 	{
+		std::vector<uint32_t> verts = dmesh->getSelectedVertIds();
+		float yrate = (lastCursorPos.y - cursorPos.y) * 0.005 * camera.factor;
+		float xrate = (lastCursorPos.x - cursorPos.x) * 0.005 * camera.factor;
+
 		for (size_t i = 0; i < affectedVertexIds.size(); i++) 
 		{
-			uint32_t id = dmesh->getSelectedVertIds()[i];
-			float yrate = (lastCursorPos.y - cursorPos.y) * 0.005 * camera.factor;
-			float xrate = (lastCursorPos.x - cursorPos.x) * 0.005 * camera.factor;
+			uint32_t id = verts[i];
 			dmesh->positions[id].x += ((xrate * cameraRight.x) + (yrate * cameraUp.x));
 			dmesh->positions[id].y += ((xrate * cameraRight.y) + (yrate * cameraUp.y));
 			dmesh->positions[id].z += ((xrate * cameraRight.z) + (yrate * cameraUp.z));
 			dmesh->markPositionsDirty();
-			lastCursorPos = cursorPos;
 		}
+		lastCursorPos = cursorPos;
 	}
 	else if (dmesh && dmesh->type == EditorType::Object)
 	{
@@ -116,6 +118,7 @@ std::unique_ptr<ICommand> GrabState::confirm(Scene& scene)
 
 void GrabState::cancel(Scene& scene)
 {
+	//todo reset to initial position
 	active = false;
 }
 
