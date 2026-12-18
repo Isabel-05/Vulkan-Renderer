@@ -190,7 +190,7 @@ void IdRenderpass::record(VulkanContext& context, VkCommandBuffer& cmdBuffer, Vk
 void IdRenderpass::copyToReadbackBuffer(VulkanContext& context, VkCommandBuffer& cmdBuffer, uint32_t currentFrame, VkExtent2D viewportExtent, glm::ivec2 pickPos)
 {
     ImageUtils::transitionImageLayout(context, cmdBuffer, idTextures[currentFrame], VK_FORMAT_R32_UINT,
-        VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, 1);
+        VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, 1);
 
     //make sure box isnt outside of extent bounds
     int32_t valX = static_cast<int32_t>(pickPos.x) - static_cast<int32_t>(pickRadius);
