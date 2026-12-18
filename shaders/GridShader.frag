@@ -57,12 +57,12 @@ void main()
     float minor = gridLine(minorCoord, 1.0);
     float major = gridLine(majorCoord, 1.5);
 
-    vec3 color  = vec3(0.35);
+    vec3 color  = vec3(0.15);
     float alpha = minor;
 
     if (major > alpha)
     {
-        color = vec3(0.55);
+        color = vec3(0.35);
         alpha = major;
     }
 

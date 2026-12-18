@@ -152,7 +152,7 @@ void VulkanRenderer::drawFrame(Scene& scene, Camera& camera, PickState& pick, Vi
 
 	result = vkQueuePresentKHR(context.presentQueue, &presentInfo);
 
-	// RESIZE HANDLING
+	// WINDOW RESIZE HANDLING
 	if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR || framebufferResized) {
 		framebufferResized = false;
 		resizeViewportResources();

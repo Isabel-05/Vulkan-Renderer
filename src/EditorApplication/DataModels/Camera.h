@@ -8,26 +8,11 @@
 
 class Camera
 {
-private:
-
-    glm::vec3 position;
-    glm::vec3 front;
-    glm::vec3 up;
-    glm::vec3 right;
-    glm::vec3 worldUp;
-
-    float horizontalAngle;
-	float verticalAngle;
-    float radius;
-
-    float mouseSensitivity; 
-	float zoom = 45.0f;
-
 public:
 
     Camera();
 
-	~Camera() = default;
+    ~Camera() = default;
 
     glm::mat4 getViewMatrix() const;
     glm::mat4 getProjectionMatrix(float aspectRatio, float nearPlane = 0.1f, float farPlane = 100.0f) const;
@@ -42,4 +27,19 @@ public:
     glm::vec3 getFront();
     glm::vec3 getRight();
     glm::vec3 getUp();
+
+private:
+
+    glm::vec3 position;
+    glm::vec3 front;
+    glm::vec3 up;
+    glm::vec3 right;
+    glm::vec3 worldUp;
+
+    float horizontalAngle;
+	float verticalAngle;
+    float radius;
+
+    float mouseSensitivity; 
+	float zoom = 45.0f;
 };

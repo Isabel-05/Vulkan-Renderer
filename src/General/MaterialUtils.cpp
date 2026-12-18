@@ -63,7 +63,7 @@ namespace MaterialUtils
 		rasterizer.polygonMode = polygonMode;
 		rasterizer.lineWidth = 1.0f;
 #ifndef __APPLE__
-		rasterizer.lineWidth = 2.0f;
+		rasterizer.lineWidth = 2.3f;
 #endif // !1
 		rasterizer.cullMode = VK_CULL_MODE_NONE;
 		rasterizer.frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;

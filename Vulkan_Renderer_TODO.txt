@@ -1,5 +1,11 @@
 NEXT:
 
+- Make a floating Camera that feels better to use
+
+- multiple vertex selection // add edge and face selection in edit mode
+
+- make vertex move frame rate independant
+
 - add functions:
 	- duplicate / delete vertices
 	- scale / rotate
@@ -7,11 +13,9 @@ NEXT:
 
 - axis lock
 
-- Make a floating Camera that feels better to use
+- lock view to world axes // swap to orthographic
 
 - implement a mirror modifier
-
-- add edge and face selection in edit mode
 
 
 ISSUES:
