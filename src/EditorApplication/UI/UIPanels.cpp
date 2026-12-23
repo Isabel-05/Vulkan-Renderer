@@ -207,9 +207,11 @@ namespace UIPanels
 
 		if (ImGui::Button("-"))
 		{
-			DeleteObjectCommand cmd = DeleteObjectCommand(scene, *scene.getSelectedObj());
-			cmd.execute();
-			commands.addCommand(std::make_unique<DeleteObjectCommand>(cmd));
+			if (scene.getSelectedObjId() != 0) {
+				DeleteObjectCommand cmd = DeleteObjectCommand(scene, *scene.getSelectedObj());
+				cmd.execute();
+				commands.addCommand(std::make_unique<DeleteObjectCommand>(cmd));
+			}
 		}
 
 		ImGui::Separator();

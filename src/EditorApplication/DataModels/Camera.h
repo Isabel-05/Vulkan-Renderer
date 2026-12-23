@@ -18,7 +18,7 @@ public:
     glm::mat4 getViewMatrix() const;
     glm::mat4 getProjectionMatrix(float aspectRatio, float nearPlane = 0.1f, float farPlane = 100.0f) const;
 
-    void processMouseMovement(float xOffset, float yOffset, float deltaTime);
+    void processMouseMovement(float xOffset, float yOffset);
     void processMouseScroll(float yOffset);
     
     bool mousePressed = false;

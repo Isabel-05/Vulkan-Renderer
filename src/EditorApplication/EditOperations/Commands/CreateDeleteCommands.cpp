@@ -25,6 +25,7 @@ DeleteObjectCommand::DeleteObjectCommand(Scene& scene, DMesh& dmesh)
 void DeleteObjectCommand::execute()
 {
 	scenePtr->removeObj(object->id);
+	scenePtr->setSelectedObjId(0);
 }
 
 void DeleteObjectCommand::unexecute()

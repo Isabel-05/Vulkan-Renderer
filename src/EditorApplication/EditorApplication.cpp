@@ -19,15 +19,12 @@ void EditorApp::init()
 	scene.setSelectedObjId(0);
 }
 
-void EditorApp::update(float deltaTime)
+void EditorApp::update()
 {
-	dt = deltaTime;
-	std::cout << deltaTime << std::endl;
-
 	camera.update();
 
 	if (activeOp) {
-		activeOp->update(scene, camera, glm::vec2(pick.x, pick.y), deltaTime);
+		activeOp->update(scene, camera, glm::vec2(pick.x, pick.y));
 	}
 
 	UIPanels::newFrame(viewport, scene, commandHistory);
@@ -76,7 +73,7 @@ void EditorApp::onKey(int key, int scancode, int action, int mods)
 void EditorApp::onMouseMove(double xpos, double ypos, float xoffset, float yoffset)
 {
 	//todo: input scale
-	camera.processMouseMovement(xoffset, yoffset, dt);
+	camera.processMouseMovement(xoffset, yoffset);
 	float scaledX = static_cast<float>(xpos);
 	float scaledY = static_cast<float>(ypos);
 	UIPanels::handleMousePos(scaledX, scaledY);

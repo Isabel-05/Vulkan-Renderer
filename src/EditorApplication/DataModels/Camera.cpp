@@ -23,7 +23,7 @@ glm::mat4 Camera::getProjectionMatrix(float aspectRatio, float nearPlane, float 
     return glm::perspective(glm::radians(fov), aspectRatio, nearPlane, farPlane);
 }
 
-void Camera::processMouseMovement(float xOffset, float yOffset, float deltaTime)
+void Camera::processMouseMovement(float xOffset, float yOffset)
 {
 	if (!mousePressed)
 		return;
@@ -55,8 +55,8 @@ void Camera::processMouseMovement(float xOffset, float yOffset, float deltaTime)
 		}
 	}
 	else {
-		float yrate = yOffset * deltaTime * 0.5 * getYOrientation() * getDistanceFactor();
-		float xrate = xOffset * deltaTime * 0.5 * getYOrientation() * getDistanceFactor();
+		float yrate = yOffset  * getYOrientation() * getDistanceFactor() * 0.003;
+		float xrate = xOffset  * getYOrientation() * getDistanceFactor() * 0.003;
 		glm::vec3 cameraRight = -getRight();
 		glm::vec3 cameraUp = getUp();
 		pivot.x += ((xrate * cameraRight.x) + (yrate * cameraUp.x));

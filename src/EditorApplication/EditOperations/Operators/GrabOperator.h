@@ -13,7 +13,7 @@ class GrabOperator : public IOperator
 {
 public:
 	void begin(Scene& scene, Camera& camera, glm::vec2 cursorPos);
-	void update(Scene& scene, Camera& camera, glm::vec2 cursorPos, float deltaTime);
+	void update(Scene& scene, Camera& camera, glm::vec2 cursorPos);
 	std::unique_ptr<ICommand> confirm(Scene& scene);
 	void cancel(Scene& scene);
 
