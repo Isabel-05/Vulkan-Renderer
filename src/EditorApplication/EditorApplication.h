@@ -20,14 +20,14 @@ public:
 	void onMousePressed(int button, int action, int mods);
 	void onMouseWheel(double xoffset, double yoffset);
 
-	PickState pick{};
+	PickState pick{ 100, 100 };
 	ViewportState viewport{};
 
-	Scene scene;
-	Camera camera;
+	Scene scene{};
+	Camera camera{};
 
 private:
 	//Tools // Editing Operations
-	CommandHistory commandHistory;
+	CommandHistory commandHistory{};
 	std::unique_ptr<IOperator> activeOp = nullptr;
 };

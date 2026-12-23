@@ -21,8 +21,6 @@ void GrabOperator::begin(Scene& scene, Camera& camera, glm::vec2 cursorPos)
 
 void GrabOperator::update(Scene& scene, Camera& camera, glm::vec2 cursorPos, float deltaTime)
 {
-	//TODO: add scalíng based on camera distance
-
 	std::shared_ptr<DMesh> dmesh = scene.getSelectedObj();
 
 	if (dmesh && dmesh->type == EditorType::Edit)

@@ -10,11 +10,6 @@ float dt = 0.0f;
 
 void EditorApp::init()
 {
-	pick.x = 100;
-	pick.y = 100;
-
-	camera = Camera();
-
 	UIPanels::setStyle();
 
 	//Start Cube
@@ -27,6 +22,7 @@ void EditorApp::init()
 void EditorApp::update(float deltaTime)
 {
 	dt = deltaTime;
+	std::cout << deltaTime << std::endl;
 
 	camera.update();
 

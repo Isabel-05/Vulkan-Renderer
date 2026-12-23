@@ -1,38 +1,13 @@
 NEXT:
 
 Editing:
-- axis lock
 - select multiple vertices
 - add edge and face selection in edit mode
+- axis lock
 - add functions:
 	- duplicate / delete vertices
 	- scale / rotate
 	- extrude / connect vertices
-
-
-FUTURE:
-
-- Material Node editor + UV Editor // Lighting Models
-
-- Skeletal Animation // Animation Editor
-
-- Modifiers
-
-- Particle system // PS editor
-
-- Path tracer // non-real-time renderer
-
-- Simulations // Physics
-
-
-ISSUES:
-
-- Notable vkdevicewaitidle or vkqueuewaitidle calls: 
-	CommandPool::endSingleTimeCommands
-	GpuBuffer::uploadOrResize
-could be optimized by using mapped buffers for gpubuffer
-or a deletion queue
-
 
 
 QUALITY OF LIFE:
@@ -44,7 +19,26 @@ QUALITY OF LIFE:
 Menubar:
 - wireframe and see through toggle
 - switching to orthographic projection
-- switching to different axis views
+- switching to different axis views + grid
+
+
+FUTURE:
+
+- Material Node editor + UV Editor // Lighting Models
+- Skeletal Animation // Animation Editor
+- Modifiers // Dependency Graph
+- Particle system // PS editor
+- Path tracer // non-real-time renderer
+- Simulations // Physics
+
+
+ISSUES:
+
+- Notable vkdevicewaitidle or vkqueuewaitidle calls: 
+	CommandPool::endSingleTimeCommands
+	GpuBuffer::uploadOrResize
+could be optimized by using mapped buffers for gpubuffer
+or a deletion queue
 
 
 REMINDERS:

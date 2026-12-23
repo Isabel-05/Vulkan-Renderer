@@ -239,6 +239,3 @@ std::vector<GpuPointVertex> GpuMeshCache::extractPoints(const DMesh& mesh)
 	}
 	return out;
 }
-
-
-

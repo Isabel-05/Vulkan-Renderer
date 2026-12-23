@@ -42,4 +42,6 @@ private:
     float rotateSens = 0.2f;
     float zoomSens = 0.7f;
 	float fov = 45.0f;
+
+    bool positionOod = true;
 };

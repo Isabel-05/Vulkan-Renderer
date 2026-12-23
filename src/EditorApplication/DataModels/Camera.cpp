@@ -4,10 +4,13 @@ constexpr glm::vec3 worldUp{ 0.0f, 1.0f, 0.0f };
 
 void Camera::update()
 {
-	glm::vec3 front = getFront();
-	position.x = pivot.x + distance * cos(glm::radians(horizontalAngle)) * sin(glm::radians(verticalAngle));
-	position.z = pivot.z + (distance) * sin(glm::radians(horizontalAngle)) * sin(glm::radians(verticalAngle));
-	position.y = pivot.y + distance * cos(glm::radians(verticalAngle));
+	if (positionOod) {
+		glm::vec3 front = getFront();
+		position.x = pivot.x + distance * cos(glm::radians(horizontalAngle)) * sin(glm::radians(verticalAngle));
+		position.z = pivot.z + (distance)*sin(glm::radians(horizontalAngle)) * sin(glm::radians(verticalAngle));
+		position.y = pivot.y + distance * cos(glm::radians(verticalAngle));
+		positionOod = false;
+	}
 }
 
 glm::mat4 Camera::getViewMatrix() const
@@ -52,14 +55,16 @@ void Camera::processMouseMovement(float xOffset, float yOffset, float deltaTime)
 		}
 	}
 	else {
-		float yrate = yOffset * deltaTime * getYOrientation() * getDistanceFactor();
-		float xrate = xOffset * deltaTime * getYOrientation() * getDistanceFactor();
+		float yrate = yOffset * deltaTime * 0.5 * getYOrientation() * getDistanceFactor();
+		float xrate = xOffset * deltaTime * 0.5 * getYOrientation() * getDistanceFactor();
 		glm::vec3 cameraRight = -getRight();
 		glm::vec3 cameraUp = getUp();
 		pivot.x += ((xrate * cameraRight.x) + (yrate * cameraUp.x));
 		pivot.y += ((xrate * cameraRight.y) + (yrate * cameraUp.y));
 		pivot.z += ((xrate * cameraRight.z) + (yrate * cameraUp.z));
 	}
+
+	positionOod = true;
 }
 
 void Camera::processMouseScroll(float yOffset)
@@ -70,6 +75,8 @@ void Camera::processMouseScroll(float yOffset)
 		distance = 4.0f;
 	if (distance > 50.0f)
 		distance = 50.0f;
+
+	positionOod = true;
 }
 
 glm::vec3 Camera::getFront()
