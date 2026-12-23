@@ -32,26 +32,3 @@ private:
 	std::vector<glm::vec3> targetPositions;
 	std::vector<glm::vec3> ogPositions;
 };
-
-class GrabState
-{
-public:
-	void begin(Scene& scene, Camera& camera, glm::vec2 cursorPos);
-	void update(Scene& scene, Camera& camera, glm::vec2 cursorPos, float deltaTime);
-	std::unique_ptr<ICommand> confirm(Scene& scene);
-	void cancel(Scene& scene);
-
-	bool isActive() const { return active; }
-
-private:
-	void clear(); 
-
-	bool active = false;
-	glm::vec2 lastCursorPos{};
-	glm::vec3 cameraUp{};
-	glm::vec3 cameraRight{};
-
-	glm::vec3 startObjectPosition{};
-	std::vector<uint32_t> affectedVertexIds;
-	std::vector<glm::vec3> startVertexPositions;
-};

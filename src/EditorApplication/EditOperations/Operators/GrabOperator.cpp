@@ -1,51 +1,10 @@
-#include "MoveCommand.h"
-#include "Camera.h"
+#include "GrabOperator.h"
 #include "Scene.h"
-
-MoveObjectCommand::MoveObjectCommand(std::shared_ptr<DMesh> inDmesh, glm::vec3 og_position, glm::vec3 target_position)
-	: dmesh(inDmesh), targetPosition(target_position), ogPosition(og_position)
-{
-}
-
-void MoveObjectCommand::execute()
-{
-	dmesh->position = targetPosition;
-	dmesh->markPositionsDirty();
-}
-
-void MoveObjectCommand::unexecute()
-{
-	dmesh->position = ogPosition;
-	dmesh->markPositionsDirty();
-}
+#include "Camera.h"
+#include "MoveCommand.h"
 
 
-
-MoveVerticesCommand::MoveVerticesCommand(std::shared_ptr<DMesh> inDmesh, std::vector<uint32_t> _indices,
-	std::vector<glm::vec3> og_positions, std::vector<glm::vec3> target_positions)
-	: dmesh(inDmesh), indices(_indices), targetPositions(target_positions), ogPositions(og_positions)
-{
-}
-
-void MoveVerticesCommand::execute()
-{
-	for (size_t i = 0; i < indices.size(); i++)
-	{
-		dmesh->positions.at(indices.at(i)) = targetPositions.at(i);
-	}
-	dmesh->markPositionsDirty();
-}
-
-void MoveVerticesCommand::unexecute()
-{ 
-	for (size_t i = 0; i < indices.size(); i++)
-	{
-		dmesh->positions.at(indices.at(i)) = ogPositions.at(i);
-	}
-	dmesh->markPositionsDirty();
-}
-
-void GrabState::begin(Scene& scene, Camera& camera, glm::vec2 cursorPos)
+void GrabOperator::begin(Scene& scene, Camera& camera, glm::vec2 cursorPos)
 {
 	active = true;
 	cameraUp = camera.getUp();
@@ -60,19 +19,19 @@ void GrabState::begin(Scene& scene, Camera& camera, glm::vec2 cursorPos)
 	}
 }
 
-void GrabState::update(Scene& scene, Camera& camera, glm::vec2 cursorPos, float deltaTime)
+void GrabOperator::update(Scene& scene, Camera& camera, glm::vec2 cursorPos, float deltaTime)
 {
 	//TODO: add scalíng based on camera distance
 
 	std::shared_ptr<DMesh> dmesh = scene.getSelectedObj();
-	
+
 	if (dmesh && dmesh->type == EditorType::Edit)
 	{
 		std::vector<uint32_t> verts = dmesh->getSelectedVertIds();
 		float yrate = (lastCursorPos.y - cursorPos.y) * (deltaTime * 0.5) * -camera.getYOrientation() * camera.getDistanceFactor();
 		float xrate = (lastCursorPos.x - cursorPos.x) * (deltaTime * 0.5) * -camera.getYOrientation() * camera.getDistanceFactor();
 
-		for (size_t i = 0; i < affectedVertexIds.size(); i++) 
+		for (size_t i = 0; i < affectedVertexIds.size(); i++)
 		{
 			uint32_t id = verts[i];
 			dmesh->positions[id].x += ((xrate * cameraRight.x) + (yrate * cameraUp.x));
@@ -94,10 +53,10 @@ void GrabState::update(Scene& scene, Camera& camera, glm::vec2 cursorPos, float 
 	}
 }
 
-std::unique_ptr<ICommand> GrabState::confirm(Scene& scene)
+std::unique_ptr<ICommand> GrabOperator::confirm(Scene& scene)
 {
 	active = false;
-	
+
 	std::shared_ptr<DMesh> dmesh = scene.getSelectedObj();
 
 	if (dmesh->type == EditorType::Object) {
@@ -116,13 +75,13 @@ std::unique_ptr<ICommand> GrabState::confirm(Scene& scene)
 	}
 }
 
-void GrabState::cancel(Scene& scene)
+void GrabOperator::cancel(Scene& scene)
 {
 	//todo reset to initial position
 	active = false;
 }
 
-void GrabState::clear()
+void GrabOperator::clear()
 {
 	affectedVertexIds.clear();
 	startVertexPositions.clear();

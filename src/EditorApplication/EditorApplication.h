@@ -5,6 +5,7 @@
 #include "MoveCommand.h"
 #include "PickState.h"
 #include "ViewportState.h"
+#include "GrabOperator.h"
 
 
 class EditorApp
@@ -28,5 +29,5 @@ public:
 private:
 	//Tools // Editing Operations
 	CommandHistory commandHistory;
-	GrabState grabState;
+	std::unique_ptr<IOperator> activeOp = nullptr;
 };

@@ -4,6 +4,8 @@
 #include <GLFW/glfw3.h>
 #include <iostream>
 
+#include "Key.h"
+
 float dt = 0.0f;
 
 void EditorApp::init()
@@ -28,8 +30,8 @@ void EditorApp::update(float deltaTime)
 
 	camera.update();
 
-	if (grabState.isActive()) {
-		grabState.update(scene, camera, glm::vec2(pick.x, pick.y), deltaTime);
+	if (activeOp) {
+		activeOp->update(scene, camera, glm::vec2(pick.x, pick.y), deltaTime);
 	}
 
 	UIPanels::newFrame(viewport, scene, commandHistory);
@@ -40,32 +42,22 @@ void EditorApp::onKey(int key, int scancode, int action, int mods)
 	//action = 1 means press 0 means release
 	//std::cout << scancode << std::endl;
 
-	int g = 34;
-#ifdef __APPLE__
-	g = 5;
-#endif
-
-	int tab = 15;
-#ifdef __APPLE__
-	tab = 48;
-#endif
-
-	int shift = 42;
-	if (scancode == shift && action == 1) {
+	if (ScancodeToKey(scancode) == Key::Shift && action == 1) {
 		camera.shiftPressed = true;
 	}
-	else if (scancode == shift && action == 0) {
+	else if (ScancodeToKey(scancode) == Key::Shift && action == 0) {
 		camera.shiftPressed = false;
 	}
 
-	//pressed G
-	if (scancode == g && action == 1)
+	if (ScancodeToKey(scancode) == Key::Grab && action == 1)
 	{
-		if (scene.getSelectedObj() != 0)
-			grabState.begin(scene, camera, glm::vec2(pick.x, pick.y));
+		if (scene.getSelectedObj() != 0) {
+			activeOp = std::make_unique<GrabOperator>();
+			activeOp->begin(scene, camera, glm::vec2(pick.x, pick.y));
+		}
 	}
-	//pressed tab
-	if (scancode == tab && action == 1) {
+
+	if (ScancodeToKey(scancode) == Key::Tab && action == 1) {
 		std::shared_ptr<DMesh> obj = scene.getSelectedObj();
 		if (obj && obj->type == EditorType::Object) {
 			obj->type = EditorType::Edit;
@@ -74,10 +66,11 @@ void EditorApp::onKey(int key, int scancode, int action, int mods)
 			obj->type = EditorType::Object;
 		}
 	}
-	if (scancode == 21 && action == 1) { // z pressed
+
+	if (ScancodeToKey(scancode) == Key::Undo && action == 1) {
 		commandHistory.undo();
 	}
-	if (scancode == 44 && action == 1) { // y pressed
+	if (ScancodeToKey(scancode) == Key::Redo && action == 1) {
 		commandHistory.redo();
 	}
 
@@ -100,8 +93,9 @@ void EditorApp::onMouseMove(double xpos, double ypos, float xoffset, float yoffs
 
 void EditorApp::onMousePressed(int button, int action, int mods)
 {
-	if (grabState.isActive()) {
-		commandHistory.addCommand(grabState.confirm(scene));
+	if (activeOp) {
+		commandHistory.addCommand(activeOp->confirm(scene));
+		activeOp = nullptr;
 	}
 
 	//NOT ON VIEWPORT-> PASS INPUT TO GUI
