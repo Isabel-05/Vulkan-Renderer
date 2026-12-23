@@ -37,7 +37,7 @@ class GrabState
 {
 public:
 	void begin(Scene& scene, Camera& camera, glm::vec2 cursorPos);
-	void update(Scene& scene, Camera& camera, glm::vec2 cursorPos);
+	void update(Scene& scene, Camera& camera, glm::vec2 cursorPos, float deltaTime);
 	std::unique_ptr<ICommand> confirm(Scene& scene);
 	void cancel(Scene& scene);
 

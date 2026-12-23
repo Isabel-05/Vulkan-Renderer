@@ -12,7 +12,7 @@ class EditorApp
 public:
 	void init();
 
-	void update();
+	void update(float deltaTime);
 
 	void onKey(int key, int scancode, int action, int mods);
 	void onMouseMove(double xpos, double ypos, float xoffset, float yoffset);

@@ -2,13 +2,16 @@
 #include <tinyfiledialogs.h>
 #include <GLFW/glfw3.h>
 #include <stdexcept>
-#include "imgui_internal.h"
 #include <iostream>
+#include "imgui_internal.h"
+
 #include "CreateDeleteCommands.h"
+#include "EditMenubar.h"
 
 namespace
 {
 	const std::string baseObjectModelPath = std::string(ASSET_DIR) + "models/BlenderCube.obj";
+	static EditorToolbarState toolbarState;
 
 	static bool ToggleSwitch(const char* id, bool* v)
 	{
@@ -44,7 +47,7 @@ namespace UIPanels
 {
 	void setStyle()
 	{
-		ImVec4 black = ImVec4(0.0f, 0.0f, 0.0f, 1.0f);
+		ImVec4 black = ImVec4(0.02f, 0.02f, 0.02f, 1.0f);
 		ImVec4 lightPurple = ImVec4(0.42f, 0.42f, 0.9f, 1.0f);
 		ImVec4 darkPurple = ImVec4(0.3f, 0.2f, 0.57f, 1.0f);
 
@@ -139,56 +142,23 @@ namespace UIPanels
 	void createViewport(ViewportState& viewport, Scene& scene)
 	{
 		ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(8.0f, 4.0f));
+		ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
 
 		ImGui::Begin("Viewport", nullptr, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_MenuBar);
 
 		if (ImGui::BeginMenuBar())
 		{
-
-			ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 4.0f);
-			ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.16f, 0.16f, 0.16f, 1.0f));
-			ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.26f, 0.26f, 0.26f, 1.0f));
-			ImGui::PushStyleColor(ImGuiCol_ButtonActive, ImVec4(0.32f, 0.32f, 0.32f, 1.0f));
-
 			std::shared_ptr<DMesh> selObj = scene.getSelectedObj();
-			EditorType type = (selObj && selObj->type == EditorType::Edit) ? EditorType::Edit : EditorType::Object;
-			const char* modeLabel = (type == EditorType::Edit) ? "Edit Mode v" : "Object Mode v";
+			toolbarState.mode = selObj ? selObj->type : EditorType::Object;
 
-			bool clicked = ImGui::Button(modeLabel);
-			ImVec2 btnMin = ImGui::GetItemRectMin();
-			ImVec2 btnMax = ImGui::GetItemRectMax();
+			DrawEditorModeToolbar(toolbarState);
 
-			if (clicked)
-				ImGui::OpenPopup("ModePopup");
-
-			ImGui::SetNextWindowPos(ImVec2(btnMin.x, btnMax.y));
-			ImGui::SetNextWindowSize(ImVec2(btnMax.x - btnMin.x, 0));
-
-			
-
-			if (ImGui::BeginPopup("ModePopup"))
-			{
-				if (ImGui::Selectable("Object Mode", type == EditorType::Object))
-				{
-					if (selObj) {
-						selObj->type = EditorType::Object;
-					}
-				}
-				if (ImGui::Selectable("Edit Mode", type == EditorType::Edit))
-				{
-					if (selObj){
-						selObj->type = EditorType::Edit;
-					}
-				}
-				ImGui::EndPopup();
+			if (selObj) {
+				selObj->type = toolbarState.mode;
 			}
-
-			ImGui::PopStyleColor(3);
-			ImGui::PopStyleVar(); // FrameRounding only now
 
 			ImGui::EndMenuBar();
 		}
-
 
 		//set variables and center image within the available region
 		ImVec2 contavail = ImGui::GetContentRegionAvail();
@@ -206,7 +176,7 @@ namespace UIPanels
 
 		ImGui::End();
 
-		ImGui::PopStyleVar();
+		ImGui::PopStyleVar(2);
 	}
 
 	void createObjectList(Scene& scene, CommandHistory& commands)

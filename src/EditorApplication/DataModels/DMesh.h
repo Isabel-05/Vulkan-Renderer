@@ -10,7 +10,8 @@
 
 enum struct EditorType {
 	Object,
-	Edit
+	Edit,
+	COUNT
 };
 
 

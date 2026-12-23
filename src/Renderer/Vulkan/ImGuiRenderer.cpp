@@ -52,11 +52,10 @@ void ImGuiRenderer::init(float width, float height)
 	// Configure ImGui
 	ImGuiIO& io = ImGui::GetIO();
 	io.Fonts->TexDesiredFormat = ImTextureFormat_RGBA32;
-	io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;  // Enable keyboard controls
+	io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard; 
 	io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
-	io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;  // Enable multi-viewport support
+	io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
 
-	// Inform ImGui that we support the new texture update protocol (v1.92+)
 	// This enables support for dynamic font textures and multiple texture atlases
 	io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
 
@@ -73,7 +72,6 @@ void ImGuiRenderer::init(float width, float height)
 
 void ImGuiRenderer::cleanup()
 {
-
 	vkDestroyImage(context->logicalDevice, fontImage, nullptr);
 	vkFreeMemory(context->logicalDevice, fontImageMemory, nullptr);
 	vkDestroyImageView(context->logicalDevice, fontImageView, nullptr);
@@ -98,74 +96,73 @@ void ImGuiRenderer::cleanup()
 void ImGuiRenderer::initResources()
 {
 	VkSamplerCreateInfo samplerInfo{};
-	samplerInfo.sType = VkStructureType::VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;  // Structure type identifier
-	samplerInfo.magFilter = VkFilter::VK_FILTER_LINEAR;                    // Smooth scaling when magnified
-	samplerInfo.minFilter = VkFilter::VK_FILTER_LINEAR;                    // Smooth scaling when minified
-	samplerInfo.mipmapMode = VkSamplerMipmapMode::VK_SAMPLER_MIPMAP_MODE_LINEAR;        // Smooth transitions between mip levels
-	samplerInfo.addressModeU = VkSamplerAddressMode::VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;  // Prevent texture wrapping
-	samplerInfo.addressModeV = VkSamplerAddressMode::VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;  // Clean edge handling
-	samplerInfo.addressModeW = VkSamplerAddressMode::VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;  // 3D consistency
-	samplerInfo.borderColor = VkBorderColor::VK_BORDER_COLOR_FLOAT_OPAQUE_WHITE;   // White border for clamped areas
+	samplerInfo.sType = VkStructureType::VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
+	samplerInfo.magFilter = VkFilter::VK_FILTER_LINEAR; // Smooth scaling when magnified
+	samplerInfo.minFilter = VkFilter::VK_FILTER_LINEAR;
+	samplerInfo.mipmapMode = VkSamplerMipmapMode::VK_SAMPLER_MIPMAP_MODE_LINEAR;
+	samplerInfo.addressModeU = VkSamplerAddressMode::VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+	samplerInfo.addressModeV = VkSamplerAddressMode::VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE; 
+	samplerInfo.addressModeW = VkSamplerAddressMode::VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+	samplerInfo.borderColor = VkBorderColor::VK_BORDER_COLOR_FLOAT_OPAQUE_WHITE; 
 
-	vkCreateSampler(context->logicalDevice, &samplerInfo, nullptr, &sampler);                   // Create the GPU sampler object
+	vkCreateSampler(context->logicalDevice, &samplerInfo, nullptr, &sampler);
 
-	// Create descriptor pool for shader resource binding
 	// Descriptors provide the interface between shaders and GPU resources
 	VkDescriptorPoolSize poolSize{ VkDescriptorType::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 50 };
 
 	VkDescriptorPoolCreateInfo poolInfo{};
-	poolInfo.sType = VkStructureType::VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;  // Structure type identifier
-	poolInfo.flags = VkDescriptorPoolCreateFlagBits::VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;     // Allow individual descriptor set freeing
-	poolInfo.maxSets = 16;                                                      // Maximum number of descriptor sets
-	poolInfo.poolSizeCount = 1;                                                // Number of pool size specifications
-	poolInfo.pPoolSizes = &poolSize;                                           // Pool size configuration
+	poolInfo.sType = VkStructureType::VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
+	poolInfo.flags = VkDescriptorPoolCreateFlagBits::VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;// Allow individual descriptor set freeing
+	poolInfo.maxSets = 16;
+	poolInfo.poolSizeCount = 1;
+	poolInfo.pPoolSizes = &poolSize;
 
-	vkCreateDescriptorPool(context->logicalDevice, &poolInfo, nullptr, &descriptorPool);                   // Create descriptor pool
+	vkCreateDescriptorPool(context->logicalDevice, &poolInfo, nullptr, &descriptorPool);
 
 	// Create descriptor set layout defining shader resource interface
 	// This layout must match the binding declarations in the ImGui shaders
 	VkDescriptorSetLayoutBinding binding{};
-	binding.descriptorType = VkDescriptorType::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;        // Combined texture and sampler
-	binding.descriptorCount = 1;                                               // Single texture binding
-	binding.stageFlags = VkShaderStageFlagBits::VK_SHADER_STAGE_FRAGMENT_BIT;                   // Used in fragment shader
-	binding.binding = 0;                                                       // Shader binding point 0
+	binding.descriptorType = VkDescriptorType::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+	binding.descriptorCount = 1;
+	binding.stageFlags = VkShaderStageFlagBits::VK_SHADER_STAGE_FRAGMENT_BIT;
+	binding.binding = 0;
 
 	VkDescriptorSetLayoutCreateInfo layoutInfo{};
-	layoutInfo.sType = VkStructureType::VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;  // Structure type identifier
-	layoutInfo.bindingCount = 1;                                               // Number of bindings in layout
-	layoutInfo.pBindings = &binding;                                           // Binding configuration array
+	layoutInfo.sType = VkStructureType::VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
+	layoutInfo.bindingCount = 1;
+	layoutInfo.pBindings = &binding;
 
-	vkCreateDescriptorSetLayout(context->logicalDevice, &layoutInfo, nullptr, &descriptorSetLayout);       // Create layout object
+	vkCreateDescriptorSetLayout(context->logicalDevice, &layoutInfo, nullptr, &descriptorSetLayout);
 
 	// Allocate descriptor set from pool using the defined layout
 	// This creates the actual binding that connects GPU resources to shaders
 	VkDescriptorSetAllocateInfo allocInfo{};
-	allocInfo.sType = VkStructureType::VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;  // Structure type identifier
-	allocInfo.descriptorPool = descriptorPool;                                // Source pool for allocation
-	allocInfo.descriptorSetCount = 1;                                          // Number of sets to allocate
-	VkDescriptorSetLayout layouts[] = { descriptorSetLayout };                // Layout template array
-	allocInfo.pSetLayouts = layouts;                                           // Layout configuration
+	allocInfo.sType = VkStructureType::VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
+	allocInfo.descriptorPool = descriptorPool;
+	allocInfo.descriptorSetCount = 1;
+	VkDescriptorSetLayout layouts[] = { descriptorSetLayout };
+	allocInfo.pSetLayouts = layouts;
 
-	vkAllocateDescriptorSets(context->logicalDevice, &allocInfo, &descriptorSet); // Allocate and store set
-
+	vkAllocateDescriptorSets(context->logicalDevice, &allocInfo, &descriptorSet);
 
 	initTexture();
+
 	// Update descriptor set with actual font texture and sampler resources
 	// This final step connects the physical GPU resources to the shader binding points
 	VkDescriptorImageInfo imageInfo{};
-	imageInfo.imageLayout = VkImageLayout::VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;           // Expected image layout
-	imageInfo.imageView = fontImageView;                           // Font texture view
+	imageInfo.imageLayout = VkImageLayout::VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+	imageInfo.imageView = fontImageView;
 	imageInfo.sampler = sampler;
 
 	VkWriteDescriptorSet writeSet{};
-	writeSet.sType = VkStructureType::VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;  // Structure type identifier
-	writeSet.dstSet = descriptorSet;                                          // Target descriptor set
-	writeSet.descriptorCount = 1;                                              // Number of resources to bind
-	writeSet.descriptorType = VkDescriptorType::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;       // Resource type
-	writeSet.pImageInfo = &imageInfo;                                          // Image resource information
-	writeSet.dstBinding = 0;                                                   // Binding point in shader
+	writeSet.sType = VkStructureType::VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
+	writeSet.dstSet = descriptorSet;
+	writeSet.descriptorCount = 1;
+	writeSet.descriptorType = VkDescriptorType::VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER;
+	writeSet.pImageInfo = &imageInfo;
+	writeSet.dstBinding = 0;
 
-	vkUpdateDescriptorSets(context->logicalDevice, 1, &writeSet, 0, nullptr);                   // Execute the binding update
+	vkUpdateDescriptorSets(context->logicalDevice, 1, &writeSet, 0, nullptr);
 }
 
 void ImGuiRenderer::createPipeline()

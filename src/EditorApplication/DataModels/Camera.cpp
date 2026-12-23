@@ -1,95 +1,80 @@
 #include "Camera.h"
 
-Camera::Camera()
-{
-    position = glm::vec3(0.0f);
-    up = glm::vec3(0.0f, 1.0f, 0.0f);        // Y-axis as world up
-    worldUp = glm::vec3(0.0f, 1.0f, 0.0f);        // Y-axis as world up
-	horizontalAngle = 23.0f;
-	verticalAngle = 65.0f;
-	radius = 8.0f;
-    mouseSensitivity = 0.2f;
-	
-	factor = -1;
+constexpr glm::vec3 worldUp{ 0.0f, 1.0f, 0.0f };
 
-    mousePressed = true;
-	processMouseMovement(0.0f, 0.0f);
-	mousePressed = false;
+void Camera::update()
+{
+	glm::vec3 front = getFront();
+	position.x = pivot.x + distance * cos(glm::radians(horizontalAngle)) * sin(glm::radians(verticalAngle));
+	position.z = pivot.z + (distance) * sin(glm::radians(horizontalAngle)) * sin(glm::radians(verticalAngle));
+	position.y = pivot.y + distance * cos(glm::radians(verticalAngle));
 }
 
 glm::mat4 Camera::getViewMatrix() const
 {
-    return glm::lookAt(position, glm::vec3(0.0f, 0.0f, 0.0f), up);
+    return glm::lookAt(position, pivot, verticalOrientation);
 }
 
 glm::mat4 Camera::getProjectionMatrix(float aspectRatio, float nearPlane, float farPlane) const
 {
-    return glm::perspective(glm::radians(zoom), aspectRatio, nearPlane, farPlane);
+    return glm::perspective(glm::radians(fov), aspectRatio, nearPlane, farPlane);
 }
 
-void Camera::processMouseMovement(float xOffset, float yOffset, bool constrainPitch)
+void Camera::processMouseMovement(float xOffset, float yOffset, float deltaTime)
 {
 	if (!mousePressed)
 		return;
 
-    xOffset *= mouseSensitivity;
-    yOffset *= mouseSensitivity;
+	if (!shiftPressed) {
+		horizontalAngle += xOffset * rotateSens;
+		verticalAngle += yOffset * rotateSens;
 
-	horizontalAngle += xOffset;
-	verticalAngle += yOffset;
+		if (horizontalAngle < 0) {
+			horizontalAngle += 360.0f;
+		}
+		else if (horizontalAngle > 360.0f) {
+			horizontalAngle -= 360.0f;
+		}
 
-    if (horizontalAngle < 0)
-        horizontalAngle += 360.0f;
-    else if (horizontalAngle > 360.0f)
-        horizontalAngle -= 360.0f;
-    if (verticalAngle < 0) 
-    {
-        verticalAngle += 360.0f;
-    } 
-    else if (verticalAngle > 360.0f)
-    {
-        verticalAngle -= 360.0f;
-    }
+		if (verticalAngle < 0) {
+			verticalAngle += 360.0f;
+		}
+		else if (verticalAngle > 360.0f) {
+			verticalAngle -= 360.0f;
+		}
 
-    if(verticalAngle > 180.0f)
-    {
-		factor = 1;
-		up = glm::vec3(0.0f, -1.0f, 0.0f);
+		//if the camera flips upside down
+		if (verticalAngle > 180.0f) {
+			verticalOrientation = glm::vec3(0.0f, -1.0f, 0.0f);
+		}
+		else {
+			verticalOrientation = glm::vec3(0.0f, 1.0f, 0.0f);
+		}
 	}
-	else
-	{  
-		factor = -1;
-		up = glm::vec3(0.0f, 1.0f, 0.0f);
+	else {
+		float yrate = yOffset * deltaTime * getYOrientation() * getDistanceFactor();
+		float xrate = xOffset * deltaTime * getYOrientation() * getDistanceFactor();
+		glm::vec3 cameraRight = -getRight();
+		glm::vec3 cameraUp = getUp();
+		pivot.x += ((xrate * cameraRight.x) + (yrate * cameraUp.x));
+		pivot.y += ((xrate * cameraRight.y) + (yrate * cameraUp.y));
+		pivot.z += ((xrate * cameraRight.z) + (yrate * cameraUp.z));
 	}
-        
-
-	position.x = radius * cos(glm::radians(horizontalAngle)) * sin(glm::radians(verticalAngle));
-	position.z = radius * sin(glm::radians(horizontalAngle)) * sin(glm::radians(verticalAngle));
-	position.y = radius * cos(glm::radians(verticalAngle));
-
 }
 
 void Camera::processMouseScroll(float yOffset)
 {
 	//distance based zoom
-	radius -= yOffset * 0.7f;
-	if (radius < 5.0f)
-		radius = 5.0f;
-	if (radius > 30.0f)
-		radius = 30.0f;
-
-	//projection matrix based zoom
-	//looked a little weird imo
-	//zoom -= yOffset * 2.0f;
-
-	mousePressed = true;
-	processMouseMovement(0.0f, 0.0f);
-	mousePressed = false;
+	distance -= yOffset * zoomSens;
+	if (distance < 4.0f)
+		distance = 4.0f;
+	if (distance > 50.0f)
+		distance = 50.0f;
 }
 
 glm::vec3 Camera::getFront()
 {
-	return glm::normalize(-position);
+	return glm::normalize(pivot - position);
 }
 
 glm::vec3 Camera::getRight()

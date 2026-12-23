@@ -1,21 +1,28 @@
 NEXT:
 
-- Make a floating Camera that feels better to use
-
-- multiple vertex selection // add edge and face selection in edit mode
-
-- make vertex move frame rate independant
-
+Editing:
+- axis lock
+- select multiple vertices
+- add edge and face selection in edit mode
 - add functions:
 	- duplicate / delete vertices
 	- scale / rotate
 	- extrude / connect vertices
 
-- axis lock
 
-- lock view to world axes // swap to orthographic
+FUTURE:
 
-- implement a mirror modifier
+- Material Node editor + UV Editor // Lighting Models
+
+- Skeletal Animation // Animation Editor
+
+- Modifiers
+
+- Particle system // PS editor
+
+- Path tracer // non-real-time renderer
+
+- Simulations // Physics
 
 
 ISSUES:
@@ -27,24 +34,17 @@ could be optimized by using mapped buffers for gpubuffer
 or a deletion queue
 
 
-FUTURE:
-
-- Material Node editor + UV Editor // Lighting Models/PBR
-
-- Skeletal Animation // Animation Editor
-
-- Particle system // PS editor
-
-- Path tracer // non-real-time renderer
-
-- Simulations
-
 
 QUALITY OF LIFE:
 
-- Make UI look nicer
+- instead of + - buttons add mouse menu
+- add object renaming
+- add keybind mapping read from file
 
-- add renaming
+Menubar:
+- wireframe and see through toggle
+- switching to orthographic projection
+- switching to different axis views
 
 
 REMINDERS:

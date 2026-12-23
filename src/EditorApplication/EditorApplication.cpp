@@ -2,6 +2,9 @@
 #include "UIPanels.h"
 #include <imgui.h>
 #include <GLFW/glfw3.h>
+#include <iostream>
+
+float dt = 0.0f;
 
 void EditorApp::init()
 {
@@ -19,10 +22,14 @@ void EditorApp::init()
 	scene.setSelectedObjId(0);
 }
 
-void EditorApp::update()
+void EditorApp::update(float deltaTime)
 {
+	dt = deltaTime;
+
+	camera.update();
+
 	if (grabState.isActive()) {
-		grabState.update(scene, camera, glm::vec2(pick.x, pick.y));
+		grabState.update(scene, camera, glm::vec2(pick.x, pick.y), deltaTime);
 	}
 
 	UIPanels::newFrame(viewport, scene, commandHistory);
@@ -42,6 +49,14 @@ void EditorApp::onKey(int key, int scancode, int action, int mods)
 #ifdef __APPLE__
 	tab = 48;
 #endif
+
+	int shift = 42;
+	if (scancode == shift && action == 1) {
+		camera.shiftPressed = true;
+	}
+	else if (scancode == shift && action == 0) {
+		camera.shiftPressed = false;
+	}
 
 	//pressed G
 	if (scancode == g && action == 1)
@@ -72,7 +87,7 @@ void EditorApp::onKey(int key, int scancode, int action, int mods)
 void EditorApp::onMouseMove(double xpos, double ypos, float xoffset, float yoffset)
 {
 	//todo: input scale
-	camera.processMouseMovement(xoffset, yoffset);
+	camera.processMouseMovement(xoffset, yoffset, dt);
 	float scaledX = static_cast<float>(xpos);
 	float scaledY = static_cast<float>(ypos);
 	UIPanels::handleMousePos(scaledX, scaledY);

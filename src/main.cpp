@@ -101,12 +101,18 @@ int main()
 	glfwSetWindowUserPointer(window, &ctx);
 	setWindowCallbacks(window);
 
+	double lastTime = glfwGetTime();
+
 	//event loop until user closes window
 	while (!glfwWindowShouldClose(window)) 
 	{
+		double currTime = glfwGetTime();
+		float deltaTime = static_cast<float>(currTime) - static_cast<float>(lastTime);
+		lastTime += deltaTime;
+
 		glfwPollEvents();
 
-		editorApp.update();
+		editorApp.update(deltaTime);
 		renderer.drawFrame(editorApp.scene, editorApp.camera, editorApp.pick, editorApp.viewport);
 	}
 

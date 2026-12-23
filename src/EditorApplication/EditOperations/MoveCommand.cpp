@@ -60,7 +60,7 @@ void GrabState::begin(Scene& scene, Camera& camera, glm::vec2 cursorPos)
 	}
 }
 
-void GrabState::update(Scene& scene, Camera& camera, glm::vec2 cursorPos)
+void GrabState::update(Scene& scene, Camera& camera, glm::vec2 cursorPos, float deltaTime)
 {
 	//TODO: add scalíng based on camera distance
 
@@ -69,8 +69,8 @@ void GrabState::update(Scene& scene, Camera& camera, glm::vec2 cursorPos)
 	if (dmesh && dmesh->type == EditorType::Edit)
 	{
 		std::vector<uint32_t> verts = dmesh->getSelectedVertIds();
-		float yrate = (lastCursorPos.y - cursorPos.y) * 0.005 * camera.factor;
-		float xrate = (lastCursorPos.x - cursorPos.x) * 0.005 * camera.factor;
+		float yrate = (lastCursorPos.y - cursorPos.y) * (deltaTime * 0.5) * -camera.getYOrientation() * camera.getDistanceFactor();
+		float xrate = (lastCursorPos.x - cursorPos.x) * (deltaTime * 0.5) * -camera.getYOrientation() * camera.getDistanceFactor();
 
 		for (size_t i = 0; i < affectedVertexIds.size(); i++) 
 		{
@@ -84,8 +84,8 @@ void GrabState::update(Scene& scene, Camera& camera, glm::vec2 cursorPos)
 	}
 	else if (dmesh && dmesh->type == EditorType::Object)
 	{
-		float yrate = (lastCursorPos.y - cursorPos.y) * 0.005 * camera.factor;
-		float xrate = (lastCursorPos.x - cursorPos.x) * 0.005 * camera.factor;
+		float yrate = (lastCursorPos.y - cursorPos.y) * (deltaTime * 0.5) * -camera.getYOrientation() * camera.getDistanceFactor();
+		float xrate = (lastCursorPos.x - cursorPos.x) * (deltaTime * 0.5) * -camera.getYOrientation() * camera.getDistanceFactor();
 		dmesh->position.x += ((xrate * cameraRight.x) + (yrate * cameraUp.x));
 		dmesh->position.y += ((xrate * cameraRight.y) + (yrate * cameraUp.y));
 		dmesh->position.z += ((xrate * cameraRight.z) + (yrate * cameraUp.z));
