@@ -35,14 +35,16 @@ void EditorApp::onKey(int key, int scancode, int action, int mods)
 	//action = 1 means press 0 means release
 	//std::cout << scancode << std::endl;
 
-	if (ScancodeToKey(scancode) == Key::Shift && action == 1) {
+	Key operation = ScancodeToKey(scancode);
+
+	if (operation == Key::Shift && action == 1) {
 		camera.shiftPressed = true;
 	}
-	else if (ScancodeToKey(scancode) == Key::Shift && action == 0) {
+	else if (operation == Key::Shift && action == 0) {
 		camera.shiftPressed = false;
 	}
 
-	if (ScancodeToKey(scancode) == Key::Grab && action == 1)
+	if (operation == Key::Grab && action == 1)
 	{
 		if (scene.getSelectedObj() != 0) {
 			activeOp = std::make_unique<GrabOperator>();
@@ -50,7 +52,7 @@ void EditorApp::onKey(int key, int scancode, int action, int mods)
 		}
 	}
 
-	if (ScancodeToKey(scancode) == Key::Tab && action == 1) {
+	if (operation == Key::Tab && action == 1) {
 		std::shared_ptr<DMesh> obj = scene.getSelectedObj();
 		if (obj && obj->type == EditorType::Object) {
 			obj->type = EditorType::Edit;
@@ -60,10 +62,10 @@ void EditorApp::onKey(int key, int scancode, int action, int mods)
 		}
 	}
 
-	if (ScancodeToKey(scancode) == Key::Undo && action == 1) {
+	if (operation == Key::Undo && action == 1) {
 		commandHistory.undo();
 	}
-	if (ScancodeToKey(scancode) == Key::Redo && action == 1) {
+	if (operation == Key::Redo && action == 1) {
 		commandHistory.redo();
 	}
 

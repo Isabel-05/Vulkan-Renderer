@@ -18,10 +18,6 @@ struct GpuBuffer {
 	template <typename T>
 	void uploadOrResize(VulkanContext& ctx, CommandPool& pool, const std::vector<T>& data, VkBufferUsageFlags usage)
 	{
-		//TODO
-		//Replace with mapped buffers
-		vkDeviceWaitIdle(ctx.logicalDevice);
-
 		VkDeviceSize needed = sizeof(T) * data.size();
 		if (needed == 0) return;
 
@@ -32,7 +28,7 @@ struct GpuBuffer {
 			capacity = needed;
 		}
 
-		VkBuffer staging; 
+		VkBuffer staging;
 		VkDeviceMemory stagingMem;
 		BufferUtils::createBuffer(ctx, needed, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT, staging, stagingMem);
 
@@ -99,16 +95,16 @@ struct GpuMeshCache
 	std::shared_ptr<DMesh> dataMesh;
 
 	//full mesh (triangulated, modifiers, etc)
-	GpuBuffer surfaceVertBuffer;
-	GpuBuffer surfaceIdxBuffer;
+	std::vector<GpuBuffer> surfaceVertBuffers;
+	std::vector<GpuBuffer> surfaceIdxBuffers;
 
 	//only datamesh points/edges (for edit mode overlay)
-	GpuBuffer pointBuffer;
-	GpuBuffer edgeIdxBuffer;
+	std::vector<GpuBuffer> pointBuffers;
+	std::vector<GpuBuffer> edgeIdxBuffers;
 
-	void sync(VulkanContext& context, CommandPool& cmdPool);
+	void sync(VulkanContext& context, CommandPool& cmdPool, uint32_t currentFrame);
 
-	void init(VulkanContext& context, CommandPool& cmdPool, std::shared_ptr<DMesh> dmesh);
+	void init(VulkanContext& context, CommandPool& cmdPool, std::shared_ptr<DMesh> dmesh, uint32_t framesInFlight);
 	void cleanup(VulkanContext& context);
 
 private:

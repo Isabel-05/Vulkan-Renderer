@@ -159,21 +159,21 @@ void IdRenderpass::record(VulkanContext& context, VkCommandBuffer& cmdBuffer, Vk
         if (obj.gpuCache.dataMesh->type == EditorType::Object)
         {
             vkCmdBindPipeline(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, idObjectPipeline);
-            VkBuffer vbufs[] = { obj.gpuCache.surfaceVertBuffer.buffer };
+            VkBuffer vbufs[] = { obj.gpuCache.surfaceVertBuffers.at(currentFrame).buffer};
             VkDeviceSize offsets[] = { 0 };
             vkCmdBindVertexBuffers(cmdBuffer, 0, 1, vbufs, offsets);
-            vkCmdBindIndexBuffer(cmdBuffer, obj.gpuCache.surfaceIdxBuffer.buffer, 0, VK_INDEX_TYPE_UINT32);
+            vkCmdBindIndexBuffer(cmdBuffer, obj.gpuCache.surfaceIdxBuffers.at(currentFrame).buffer, 0, VK_INDEX_TYPE_UINT32);
             vkCmdBindDescriptorSets(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, idObjectPipelineLayout, 0, 1, &cameraDs, 0, nullptr);
 
             IdPushConstants pc{ obj.getModelMatrix(), objList[i].gpuCache.dataMesh->id };
             vkCmdPushConstants(cmdBuffer, idObjectPipelineLayout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(pc), &pc);
 
-            vkCmdDrawIndexed(cmdBuffer, obj.gpuCache.surfaceIdxBuffer.count, 1, 0, 0, 0);
+            vkCmdDrawIndexed(cmdBuffer, obj.gpuCache.surfaceIdxBuffers.at(currentFrame).count, 1, 0, 0, 0);
         }
         else
         {
             vkCmdBindPipeline(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, idEditPipeline);
-            VkBuffer vbufs[] = { obj.gpuCache.pointBuffer.buffer };
+            VkBuffer vbufs[] = { obj.gpuCache.pointBuffers.at(currentFrame).buffer };
             VkDeviceSize offsets[] = { 0 };
             vkCmdBindVertexBuffers(cmdBuffer, 0, 1, vbufs, offsets);
             vkCmdBindDescriptorSets(cmdBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, idEditPipelineLayout, 0, 1, &cameraDs, 0, nullptr);
@@ -181,7 +181,7 @@ void IdRenderpass::record(VulkanContext& context, VkCommandBuffer& cmdBuffer, Vk
             IdPushConstants pc{ obj.getModelMatrix(), 0 };
             vkCmdPushConstants(cmdBuffer, idEditPipelineLayout, VK_SHADER_STAGE_VERTEX_BIT, 0, sizeof(pc), &pc);
 
-            vkCmdDraw(cmdBuffer, obj.gpuCache.pointBuffer.count, 1, 0, 0);
+            vkCmdDraw(cmdBuffer, obj.gpuCache.pointBuffers.at(currentFrame).count, 1, 0, 0);
         }
     }
     vkCmdEndRendering(cmdBuffer);

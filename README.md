@@ -16,7 +16,7 @@ So i ended up going with a 3D DCC similar to Blender so i could spend more time 
 
 ### As you can see its still a work in progress. The mesh editing functions are still pretty limited but here is a summary of the current features:
 - Working Viewport and resizable and dockable UI
-- Orbital Camera
+- Orbital Camera with panning and zooming
 - Procedural Grid shader (not a textured quad)
 - Object // Edit mode switch
 - Spawning cubes

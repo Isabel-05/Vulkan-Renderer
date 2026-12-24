@@ -30,4 +30,6 @@ private:
 	glm::vec3 startObjectPosition{};
 	std::vector<uint32_t> affectedVertexIds;
 	std::vector<glm::vec3> startVertexPositions;
+
+	float distScale = 1.0f;
 };

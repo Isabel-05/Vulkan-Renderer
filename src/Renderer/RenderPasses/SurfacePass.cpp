@@ -55,13 +55,13 @@ void SurfacePass::record(VulkanContext& context, VkCommandBuffer& cmdBuffer, Com
 	//DRAW OBJECTS	
 	for (auto& RO : objList)
 	{
-		RO.sync(context, cmdPool);
-		RO.drawSurface(context, cmdPool, cmdBuffer, frameData.cameraDescriptorSets[currentFrame]);
+		RO.sync(context, cmdPool, currentFrame);
+		RO.drawSurface(context, cmdPool, cmdBuffer, frameData.cameraDescriptorSets[currentFrame], currentFrame);
 
 		if (RO.gpuCache.dataMesh->type == EditorType::Edit)
 		{
-			RO.drawEdges(context, cmdPool, cmdBuffer, frameData.cameraDescriptorSets[currentFrame]);
-			RO.drawPoints(context, cmdPool, cmdBuffer, frameData.cameraDescriptorSets[currentFrame]);
+			RO.drawEdges(context, cmdPool, cmdBuffer, frameData.cameraDescriptorSets[currentFrame], currentFrame);
+			RO.drawPoints(context, cmdPool, cmdBuffer, frameData.cameraDescriptorSets[currentFrame], currentFrame);
 		}
 	}
 }

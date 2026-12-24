@@ -317,7 +317,7 @@ void VulkanRenderer::updateObjects(Scene& scene)
 	for (auto& dmesh : scene.objList)
 	{
 		RenderObject newRO;
-		newRO.init(context, commandPool, dmesh);
+		newRO.init(context, commandPool, dmesh, frameData.maxFramesInFlight);
 
 		GpuMaterial basemat;
 		basemat.pipeline = std::make_shared<VkPipeline>(surfacePass.BaseShaderPl);

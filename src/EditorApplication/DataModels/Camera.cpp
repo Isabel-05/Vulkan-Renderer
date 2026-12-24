@@ -70,11 +70,7 @@ void Camera::processMouseMovement(float xOffset, float yOffset)
 void Camera::processMouseScroll(float yOffset)
 {
 	//distance based zoom
-	distance -= yOffset * zoomSens;
-	if (distance < 4.0f)
-		distance = 4.0f;
-	if (distance > 50.0f)
-		distance = 50.0f;
+	distance -= yOffset * zoomSens * distance * 0.07;
 
 	positionOod = true;
 }

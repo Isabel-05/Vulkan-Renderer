@@ -17,6 +17,19 @@ void GrabOperator::begin(Scene& scene, Camera& camera, glm::vec2 cursorPos)
 	for (size_t i = 0; i < affectedVertexIds.size(); i++) {
 		startVertexPositions.push_back(dmesh->positions.at(affectedVertexIds.at(i)));
 	}
+
+	if (dmesh && dmesh->type == EditorType::Edit) {
+		glm::vec3 avg{ 0.0f };
+		size_t i = 0;
+		for (i = 0; i < startVertexPositions.size(); i++) {
+			avg += startVertexPositions.at(i);
+		}
+		avg /= i + 1;
+		distScale = glm::length(avg - camera.getPosition()) * 0.3;
+	}
+	else {
+		distScale = glm::length(startObjectPosition - camera.getPosition()) * 0.5;
+	}
 }
 
 void GrabOperator::update(Scene& scene, Camera& camera, glm::vec2 cursorPos)
@@ -26,8 +39,8 @@ void GrabOperator::update(Scene& scene, Camera& camera, glm::vec2 cursorPos)
 	if (dmesh && dmesh->type == EditorType::Edit)
 	{
 		std::vector<uint32_t> verts = dmesh->getSelectedVertIds();
-		float yrate = (lastCursorPos.y - cursorPos.y) * -camera.getYOrientation() * camera.getDistanceFactor() * 0.002;
-		float xrate = (lastCursorPos.x - cursorPos.x) * -camera.getYOrientation() * camera.getDistanceFactor() * 0.002;
+		float yrate = (lastCursorPos.y - cursorPos.y) * -camera.getYOrientation() * distScale * 0.002;
+		float xrate = (lastCursorPos.x - cursorPos.x) * -camera.getYOrientation() * distScale * 0.002;
 
 		for (size_t i = 0; i < affectedVertexIds.size(); i++)
 		{
@@ -41,8 +54,8 @@ void GrabOperator::update(Scene& scene, Camera& camera, glm::vec2 cursorPos)
 	}
 	else if (dmesh && dmesh->type == EditorType::Object)
 	{
-		float yrate = (lastCursorPos.y - cursorPos.y) * -camera.getYOrientation() * camera.getDistanceFactor() * 0.002;
-		float xrate = (lastCursorPos.x - cursorPos.x) * -camera.getYOrientation() * camera.getDistanceFactor() * 0.002;
+		float yrate = (lastCursorPos.y - cursorPos.y) * -camera.getYOrientation() * distScale * 0.002;
+		float xrate = (lastCursorPos.x - cursorPos.x) * -camera.getYOrientation() * distScale * 0.002;
 		dmesh->position.x += ((xrate * cameraRight.x) + (yrate * cameraUp.x));
 		dmesh->position.y += ((xrate * cameraRight.y) + (yrate * cameraUp.y));
 		dmesh->position.z += ((xrate * cameraRight.z) + (yrate * cameraUp.z));

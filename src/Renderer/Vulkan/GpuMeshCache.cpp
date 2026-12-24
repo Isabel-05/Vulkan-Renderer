@@ -66,20 +66,27 @@ void GpuBuffer::cleanup(VulkanContext& context)
 //GPU Mesh Cache is a per-object cache of GPU buffers for rendering.
 //Its responsible for coverting DMesh data into Gpu friendly formats and uploading to GPU buffers.
 
-void GpuMeshCache::init(VulkanContext& context, CommandPool& cmdPool, std::shared_ptr<DMesh> dmesh)
+void GpuMeshCache::init(VulkanContext& context, CommandPool& cmdPool, std::shared_ptr<DMesh> dmesh, uint32_t framesInFlight)
 {
+	surfaceVertBuffers.resize(framesInFlight);
+	surfaceIdxBuffers.resize(framesInFlight);
+	pointBuffers.resize(framesInFlight);
+	edgeIdxBuffers.resize(framesInFlight);
 	dataMesh = dmesh;
 }
 
 void GpuMeshCache::cleanup(VulkanContext& context)
 {
-	surfaceVertBuffer.cleanup(context);
-	surfaceIdxBuffer.cleanup(context);
-	pointBuffer.cleanup(context);
-	edgeIdxBuffer.cleanup(context);
+	for (size_t i = 0; i < surfaceIdxBuffers.size(); i++) {
+		surfaceVertBuffers.at(i).cleanup(context);
+		surfaceIdxBuffers.at(i).cleanup(context);
+		pointBuffers.at(i).cleanup(context);
+		edgeIdxBuffers.at(i).cleanup(context);
+	}
+
 }
 
-void GpuMeshCache::sync(VulkanContext& context, CommandPool& cmdPool)
+void GpuMeshCache::sync(VulkanContext& context, CommandPool& cmdPool, uint32_t currentFrame)
 {
 	bool topoChanged = synced.topology != dataMesh->version.topology;
 	bool posChanged = synced.positions != dataMesh->version.positions;
@@ -92,8 +99,8 @@ void GpuMeshCache::sync(VulkanContext& context, CommandPool& cmdPool)
 	if (topoChanged || posChanged || nrmChanged || uvChanged)
 	{
 		SurfaceExtract surf = extractSurface(*dataMesh);
-		surfaceVertBuffer.uploadOrResize(context, cmdPool, surf.vertices, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
-		surfaceIdxBuffer.uploadOrResize(context, cmdPool, surf.indices, VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
+		surfaceVertBuffers.at(currentFrame).uploadOrResize(context, cmdPool, surf.vertices, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
+		surfaceIdxBuffers.at(currentFrame).uploadOrResize(context, cmdPool, surf.indices, VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
 	}
 
 	//first upload should include overlays
@@ -104,14 +111,14 @@ void GpuMeshCache::sync(VulkanContext& context, CommandPool& cmdPool)
 		if (posChanged || topoChanged || selectionChanged)
 		{
 			std::vector<GpuPointVertex> points = extractPoints(*dataMesh);
-			pointBuffer.uploadOrResize(context, cmdPool, points, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
+			pointBuffers.at(currentFrame).uploadOrResize(context, cmdPool, points, VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
 		}
 
 		//pure connectivity, only rebuilt when topology actually changes
 		if (topoChanged)
 		{
 			auto edgeIdx = extractEdgeIndices(*dataMesh);
-			edgeIdxBuffer.uploadOrResize(context, cmdPool, edgeIdx, VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
+			edgeIdxBuffers.at(currentFrame).uploadOrResize(context, cmdPool, edgeIdx, VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
 		}
 	}
 

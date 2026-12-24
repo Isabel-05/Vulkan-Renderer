@@ -1,44 +1,54 @@
 NEXT:
 
-Editing:
-- select multiple vertices
-- add edge and face selection in edit mode
+- fix the vkdevicewaitidle calls
+- add object abstraction
+- make grab feel better
+- scale / rotate objects
 - axis lock
-- add functions:
-	- duplicate / delete vertices
-	- scale / rotate
-	- extrude / connect vertices
-
-
-QUALITY OF LIFE:
-
-- instead of + - buttons add mouse menu
-- add object renaming
-- add keybind mapping read from file
-
-Menubar:
-- wireframe and see through toggle
-- switching to orthographic projection
-- switching to different axis views + grid
-
-
-FUTURE:
-
-- Material Node editor + UV Editor // Lighting Models
-- Skeletal Animation // Animation Editor
-- Modifiers // Dependency Graph
-- Particle system // PS editor
-- Path tracer // non-real-time renderer
-- Simulations // Physics
-
-
-ISSUES:
 
 - Notable vkdevicewaitidle or vkqueuewaitidle calls: 
 	CommandPool::endSingleTimeCommands
 	GpuBuffer::uploadOrResize
-could be optimized by using mapped buffers for gpubuffer
-or a deletion queue
+could be optimized by using mapped buffers for gpubuffer or a deletion queue
+
+
+QUALITY OF LIFE:
+
+- instead of + - buttons add mouse menu (shift + a)
+- add object renaming
+- add keybind mapping read from file
+- add mode wheels
+- wireframe and see through toggle
+- switching to orthographic projection
+- switching to different axis views + grid
+- export to obj
+
+
+FUTURE:
+
+Possible New Projects:
+- Material Node editor + UV Editor // Lighting Models
+- Skeletal Animation // Animation Editor
+- Path tracer // non-real-time renderer
+- Simulations // Physics // Houdini-like graph editor
+- Sculpt Mode + Retopology tools
+- Particle system // PS editor
+
+Refine Edit-Mode:
+- add edge and face selection in edit mode (+ multi-selection)
+- duplicate / delete / extrude / connect / scale / rotate Operations
+- knife tool
+- proportional editing
+- normal editing toolkit
+- vertex and edge glide (gg) + precision mode
+- insert edge loop + inset (ctrl + r, i)
+- snapping to surface
+
+Add Modifiers:
+- Mirror
+- subdivide
+- extrude
+- data transfer (normals)
 
 
 REMINDERS:
