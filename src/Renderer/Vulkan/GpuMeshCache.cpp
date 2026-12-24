@@ -72,6 +72,11 @@ void GpuMeshCache::init(VulkanContext& context, CommandPool& cmdPool, std::share
 	surfaceIdxBuffers.resize(framesInFlight);
 	pointBuffers.resize(framesInFlight);
 	edgeIdxBuffers.resize(framesInFlight);
+	synced.resize(framesInFlight);
+	//zeros so it doesnt match dmesh version on init
+	for (size_t i = 0; i < synced.size(); i++) {
+		synced.at(i) = { 0, 0, 0, 0, 0 };
+	}
 	dataMesh = dmesh;
 }
 
@@ -88,11 +93,11 @@ void GpuMeshCache::cleanup(VulkanContext& context)
 
 void GpuMeshCache::sync(VulkanContext& context, CommandPool& cmdPool, uint32_t currentFrame)
 {
-	bool topoChanged = synced.topology != dataMesh->version.topology;
-	bool posChanged = synced.positions != dataMesh->version.positions;
-	bool nrmChanged = synced.normals != dataMesh->version.normals;
-	bool uvChanged = synced.uvs != dataMesh->version.uvs;
-	bool selectionChanged = synced.selection != dataMesh->version.selection;
+	bool topoChanged = synced.at(currentFrame).topology != dataMesh->version.topology;
+	bool posChanged = synced.at(currentFrame).positions != dataMesh->version.positions;
+	bool nrmChanged = synced.at(currentFrame).normals != dataMesh->version.normals;
+	bool uvChanged = synced.at(currentFrame).uvs != dataMesh->version.uvs;
+	bool selectionChanged = synced.at(currentFrame).selection != dataMesh->version.selection;
 
 	//The dedup key is (position, normal, uv) together, so any of the three
 	//invalidates the whole surface batch, not just one attribute stream.
@@ -105,7 +110,7 @@ void GpuMeshCache::sync(VulkanContext& context, CommandPool& cmdPool, uint32_t c
 
 	//first upload should include overlays
 	//so its not stale when you switch to edit mode for the first time
-	if (dataMesh->type == EditorType::Edit || synced == MeshVersion{ 0,0,0,0,0 })
+	if (dataMesh->type == EditorType::Edit || synced.at(currentFrame) == MeshVersion{ 0,0,0,0,0 })
 	{
 		//no dedup needed here. safe and cheap to reupload on every drag
 		if (posChanged || topoChanged || selectionChanged)
@@ -122,7 +127,7 @@ void GpuMeshCache::sync(VulkanContext& context, CommandPool& cmdPool, uint32_t c
 		}
 	}
 
-	synced = dataMesh->version;
+	synced.at(currentFrame) = dataMesh->version;
 }
 
 struct CornerKeyHash

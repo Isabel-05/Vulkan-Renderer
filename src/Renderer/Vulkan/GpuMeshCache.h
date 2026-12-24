@@ -108,7 +108,7 @@ struct GpuMeshCache
 	void cleanup(VulkanContext& context);
 
 private:
-	MeshVersion synced{ 0, 0, 0, 0, 0 }; //zeros so it doesnt match dmesh version on init
+	std::vector<MeshVersion> synced{};
 
 	std::vector<CornerTri> buildCornerTris(const DMesh& mesh);
 	std::vector<glm::vec3> buildCornerNormals(const DMesh& mesh, const std::vector<CornerTri>& tris);
